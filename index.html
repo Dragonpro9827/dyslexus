@@ -465,6 +465,17 @@
         .editor-header-actions .quiet-button[aria-pressed="true"] { color: var(--strong); text-decoration: underline; text-underline-offset: 4px; }
         .shelf-note { color: var(--faint); font-size: 12px; }
 
+        /* Homework sets */
+        .course-homework { margin-top: 28px; }
+        .weeks-label { margin: 0 0 -4px; color: var(--faint); font-size: 12px; }
+        .course-homework .week { color: var(--dim); }
+        .course-homework .week:hover { color: var(--strong); }
+        .new-homework { padding: 0; color: var(--faint); font-size: 13px; text-align: left; }
+        .list-actions { display: flex; gap: 16px; margin: -36px 0 36px; }
+        .list-actions[hidden] { display: none; }
+        .list-actions .quiet-button { padding: 0; color: var(--faint); font-size: 12px; }
+        .list-actions .quiet-button:hover { color: var(--strong); }
+
         /* ---------- Reader ---------- */
         .problem-page {
             position: relative;
@@ -484,7 +495,7 @@
         .back:hover { color: var(--strong); }
 
         /* Book / Homework */
-        .problem-page .problem-title { margin-bottom: 16px; }
+        .problem-page .problem-title { margin-bottom: 48px; }
 
         .reader-tabs {
             display: flex;
@@ -1078,7 +1089,28 @@
         }
 
         /* The LaTeX buttons only appear while you're typing in that box */
-        .latex-field:focus-within .latex-tools { display: flex; }
+        .latex-field:focus-within .latex-tools { display: block; }
+        .latex-quick { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+        .latex-quick .latex-more { margin-left: 4px; font-size: 12px; }
+        .latex-groups { display: flex; flex-wrap: wrap; gap: 16px; margin: 12px 0 6px; }
+        .latex-groups button { padding: 0; border: 0; background: none; color: var(--faint); font-size: 12px; }
+        .latex-groups button:hover, .latex-groups button[aria-pressed="true"] { color: var(--strong); }
+        .latex-groups button[aria-pressed="true"] { text-decoration: underline; text-underline-offset: 4px; }
+        .latex-palette { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 4px 0 2px; }
+        .latex-palette button { min-height: 30px; padding: 2px 2px; border: 0; background: none; color: var(--muted); font-size: 14px; }
+        .latex-palette button:hover { color: var(--strong); }
+
+        /* Suggestions after "\" */
+        .latex-suggestions { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 6px 0 0; padding: 6px 0; }
+        .latex-suggestions[hidden] { display: none; }
+        .latex-suggestions button { display: inline-flex; align-items: baseline; gap: 8px; padding: 2px 0; border: 0; background: none; color: var(--faint); font-size: 13px; }
+        .latex-suggestions .latex-word { font: 12.5px ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+        .latex-suggestions button.chosen, .latex-suggestions button:hover { color: var(--strong); }
+        .latex-suggestions button.chosen .latex-word { text-decoration: underline; text-underline-offset: 3px; }
+
+        .text-preview { margin: 6px 0 0; padding: 0 13px; color: var(--text-2); font: 15px/1.6 "Source Serif 4", Georgia, serif; }
+        .text-preview:empty { display: none; }
+        .text-preview p { margin: 4px 0; }
 
         .latex-tools button {
             padding: 2px 4px;
@@ -1274,7 +1306,10 @@
             <button class="quiet-button" id="edit-button" type="button">Edit</button>
         </div>
         <h1 class="problem-title" id="reader-title"></h1>
-        <nav class="reader-tabs" id="reader-tabs" aria-label="Book or homework"></nav>
+        <p class="list-actions" id="list-actions" hidden>
+            <button class="quiet-button" id="rename-list" type="button">rename</button>
+            <button class="quiet-button" id="delete-list" type="button">delete</button>
+        </p>
 
         <div class="problem-layout">
             <div class="problem-rail" id="problem-rail">
@@ -1388,6 +1423,7 @@
 
                     <label for="q-prompt">Question</label>
                     <textarea id="q-prompt" data-field="prompt" rows="2"></textarea>
+                    <div class="text-preview" data-text-preview="prompt"></div>
 
                     <div class="latex-field">
                         <label for="q-equation">Equation</label>
@@ -1406,6 +1442,7 @@
 
                         <label for="q-notes">Notes</label>
                         <textarea id="q-notes" data-field="notes" rows="2"></textarea>
+                        <div class="text-preview" data-text-preview="notes"></div>
 
                         <label class="photo-drop" id="photo-drop" for="question-photo"><span id="photo-label">+ Photo</span></label>
                         <input id="question-photo" type="file" accept="image/*">
@@ -1558,41 +1595,61 @@
             }
         ];
 
-        // Every week has two lists of questions: from the book and from homework.
-        const kinds = [["book", "Book"], ["homework", "Homework"]];
-        const kindLabel = function (kind) { return kind === "homework" ? "Homework" : "Book"; };
         // Every course has two cheat sheets.
         const sheetTypes = [["midterm", "Midterm"], ["final", "End exam"]];
         const sheetLabel = function (which) { return which === "final" ? "End exam" : "Midterm"; };
 
-        const listKey = function (course, week, kind) { return course.id + "-" + week + "-" + kind; };
+        /*
+         * Lists of questions:
+         *   "math1-3-book"     the questions of week 3 (from the book, grouped by chapter)
+         *   "math1-hw-<id>"    one homework set ("Homework week 1"), questions numbered 1, 2, 3…
+         */
+        const listKey = function (course, week) { return course.id + "-" + week + "-book"; };
+        const homeworkKey = function (courseId, setId) { return courseId + "-hw-" + setId; };
         const sheetKey = function (course, which) { return course.id + "-" + which; };
-        const validListKeys = new Set();
+        const courseIds = new Set(courses.map(function (course) { return course.id; }));
+        const validWeekKeys = new Set();
         const validSheetKeys = new Set();
         courses.forEach(function (course) {
-            course.weeks.forEach(function (title, index) {
-                kinds.forEach(function (kind) { validListKeys.add(listKey(course, index + 1, kind[0])); });
-            });
+            course.weeks.forEach(function (title, index) { validWeekKeys.add(listKey(course, index + 1)); });
             sheetTypes.forEach(function (type) { validSheetKeys.add(sheetKey(course, type[0])); });
         });
 
-        // Older saves and backups used "math1-1" for a week; those questions belong to Book.
+        // Any saved or imported list name → today's name (or null if it isn't one).
+        //   "math1-1" (oldest) → week 1 · "math1-1-homework" (a week's old Homework tab) → "Homework week 1"
         function normalListKey(key) {
-            if (validListKeys.has(key)) return key;
-            if (validListKeys.has(key + "-book")) return key + "-book";
+            if (validWeekKeys.has(key)) return key;
+            if (validWeekKeys.has(key + "-book")) return key + "-book";
+            let match = key.match(/^([a-z0-9]+)-(\d+)-homework$/);
+            if (match && courseIds.has(match[1])) return homeworkKey(match[1], "week" + match[2]);
+            match = key.match(/^([a-z0-9]+)-hw-([A-Za-z0-9_-]{1,64})$/);
+            if (match && courseIds.has(match[1])) return key;
             return null;
         }
 
-        // Where a list lives, e.g. "Week 1 · Homework".
-        function describeList(key) {
-            for (const course of courses) {
-                for (let week = 1; week <= course.weeks.length; week++) {
-                    for (const kind of kinds) {
-                        if (listKey(course, week, kind[0]) === key) return { course: course, week: week, kind: kind[0], label: course.unit + " " + week + " · " + kind[1] };
-                    }
-                }
-            }
-            return null;
+        function homeworkOfKey(key) {
+            const match = String(key).match(/^([a-z0-9]+)-hw-(.+)$/);
+            return match ? { course: match[1], id: match[2] } : null;
+        }
+
+        // A course's homework sets, oldest first.
+        function homeworkSets(courseId) {
+            return Object.values(library.homework[courseId] || {}).sort(function (a, b) {
+                return a.added - b.added || a.title.localeCompare(b.title, undefined, { numeric: true });
+            });
+        }
+
+        // Every homework list needs a set to show it under. Old week Homework tabs become "Homework week N".
+        function ensureHomeworkSets(lib) {
+            Object.keys(lib.lists).forEach(function (key) {
+                const owner = homeworkOfKey(key);
+                if (!owner || !lib.lists[key].length) return;
+                const sets = lib.homework[owner.course] || (lib.homework[owner.course] = {});
+                if (sets[owner.id]) return;
+                const week = owner.id.match(/^week(\d+)$/);
+                sets[owner.id] = { id: owner.id, title: week ? "Homework week " + week[1] : "Homework", added: week ? Number(week[1]) : 0, updated: 0 };
+            });
+            return lib;
         }
 
         /* ---------- Example questions (used the first time only) ---------- */
@@ -1769,7 +1826,8 @@
 
         /* ---------- State ---------- */
         /*
-         * lists:    { "math1-1-book": [Question…] }
+         * lists:    { "math1-1-book": [Question…], "math1-hw-<id>": [Question…] }
+         * homework: { "math1": { setId: { id, title, added, updated } } }
          * sheets:   { "math1-midterm": Sheet }            (your drawn cheat sheets)
          * books:    { bookId: { id, course, name, size, added, updated } }   (the PDFs themselves sync separately)
          * deleted:  { id: when }                          (so a delete also reaches your other devices)
@@ -1777,7 +1835,7 @@
          * pristine: true until you change anything        (so the example questions never get synced twice)
          */
         function newLibrary() {
-            return { version: 3, lists: {}, sheets: {}, books: {}, deleted: {}, order: {}, pristine: false };
+            return { version: 3, lists: {}, homework: {}, sheets: {}, books: {}, deleted: {}, order: {}, pristine: false };
         }
         let library = newLibrary();
         let storageOk = true;          // false when the browser won't let us use IndexedDB at all
@@ -1910,7 +1968,8 @@
 
         // The label used for a question in lists: its name, else its reference.
         function questionLabel(question) {
-            return question.title.trim() || question.reference.trim() || "Untitled question";
+            const reference = question.reference.trim();
+            return question.title.trim() || (/^\d+[a-z]?$/i.test(reference) ? "Question " + reference : reference) || "Untitled question";
         }
 
         /* ---------- IndexedDB (questions as one small record, photos as separate Blobs) ---------- */
@@ -2048,10 +2107,21 @@
             const lists = {};
             const source = data && (data.lists || data.weeks);
             if (source && typeof source === "object") {
+                // Two old names can lead to one list (e.g. a week's Homework tab and its synced set):
+                // gather them first, keeping one copy of each question (the newest).
+                const gathered = {};
                 Object.keys(source).forEach(function (rawKey) {
                     const key = normalListKey(rawKey);
                     if (!key || !Array.isArray(source[rawKey])) return;
-                    lists[key] = groupChapters((lists[key] || []).concat(source[rawKey].map(function (item) { return cleanQuestion(item, usedIds); })));
+                    const byId = gathered[key] || (gathered[key] = new Map());
+                    source[rawKey].forEach(function (item) {
+                        const id = item && typeof item.id === "string" ? item.id : newId();
+                        const seen = byId.get(id);
+                        if (!seen || (Number(item.updated) || 0) > (Number(seen.updated) || 0)) byId.set(id, item);
+                    });
+                });
+                Object.keys(gathered).forEach(function (key) {
+                    lists[key] = groupChapters([...gathered[key].values()].map(function (item) { return cleanQuestion(item, usedIds); }));
                 });
             }
             const sheets = {};
@@ -2071,9 +2141,19 @@
                     clean.books[id] = { id: id, course: book.course, name: book.name, size: Number(book.size) || 0, added: Number(book.added) || 0, updated: Number(book.updated) || 0 };
                 });
             }
+            if (data && data.homework && typeof data.homework === "object") {
+                Object.keys(data.homework).forEach(function (courseId) {
+                    if (!courseIds.has(courseId) || !data.homework[courseId] || typeof data.homework[courseId] !== "object") return;
+                    clean.homework[courseId] = {};
+                    Object.values(data.homework[courseId]).forEach(function (set) {
+                        if (!set || typeof set.id !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(set.id)) return;
+                        clean.homework[courseId][set.id] = { id: set.id, title: typeof set.title === "string" && set.title.trim() ? set.title : "Homework", added: Number(set.added) || 0, updated: Number(set.updated) || 0 };
+                    });
+                });
+            }
             clean.order = cleanStamps(data && data.order);
             clean.pristine = Boolean(data && data.pristine);
-            return clean;
+            return ensureHomeworkSets(clean);
         }
 
         // Questions from an older copy of this page (kept in localStorage, photos as data URLs).
@@ -2408,7 +2488,7 @@
                 ? `<a class="book-link" href="#${course.id}/books/last/${encodeURIComponent(page)}" title="Open the book at this page">p. ${escapeHtml(page)}</a>`
                 : `<span>p. ${escapeHtml(page)}</span>`;
             const meta = (question.chapter.trim() ? `<span>${escapeHtml(question.chapter)}</span>` : "") +
-                (question.reference.trim() ? `<span class="problem-reference">${escapeHtml(question.reference)}</span>` : "") + pageHtml;
+                (question.reference.trim() ? `<span class="problem-reference">${escapeHtml(/^\d+[a-z]?$/i.test(question.reference.trim()) ? "Question " + question.reference.trim() : question.reference)}</span>` : "") + pageHtml;
             const photoUrl = question.photo && photoUrls.get(question.photo);
 
             const questionPart = [
@@ -2469,12 +2549,16 @@
 
         /* ---------- Home ---------- */
         // Each course: its weeks, then the book and the two cheat sheets, all in the same quiet style.
+        // Each course: its weeks, its homework sets, then the book and the two cheat sheets.
         function renderHome() {
             byId("courses").innerHTML = courses.map(function (course) {
                 const weeks = course.weeks.map(function (title, index) {
-                    const filled = kinds.some(function (kind) { return (library.lists[listKey(course, index + 1, kind[0])] || []).length; });
+                    const filled = (library.lists[listKey(course, index + 1)] || []).length > 0;
                     return `<a class="week${filled ? "" : " empty"}" href="#${course.id}/${index + 1}">${escapeHtml(title)}</a>`;
                 }).join("");
+                const homework = homeworkSets(course.id).map(function (set) {
+                    return `<a class="week" href="#${course.id}/hw/${set.id}">${escapeHtml(set.title)}</a>`;
+                }).join("") + `<button class="quiet-button new-homework" type="button" data-new-homework="${course.id}">+ New homework</button>`;
                 const hasBook = books.forCourse(course.id).length > 0;
                 const extras = [
                     `<a class="week" href="#${course.id}/books${hasBook ? "/last" : ""}">Book</a>`,
@@ -2482,9 +2566,68 @@
                     `<a class="week" href="#${course.id}/final">End exam sheet</a>`
                 ].join("");
                 return `<section class="course"><h2>${escapeHtml(course.name)}</h2><div class="weeks">${weeks}</div>` +
+                    `<div class="weeks course-homework"><p class="weeks-label">Homework</p>${homework}</div>` +
                     `<div class="weeks course-extras">${extras}</div></section>`;
             }).join("");
         }
+
+        // Renaming and deleting a homework set (from its page).
+        byId("rename-list").addEventListener("click", function () {
+            const owner = homeworkOfKey(currentListKey);
+            const set = owner && (library.homework[owner.course] || {})[owner.id];
+            if (!set) return;
+            const title = prompt("Name", set.title);
+            if (!title || !title.trim()) return;
+            set.title = title.trim();
+            set.updated = Date.now();
+            currentRoute.title = set.title;
+            byId("reader-title").textContent = set.title;
+            commitSave();
+            goToQuestion(currentQuestion, true);
+        });
+
+        byId("delete-list").addEventListener("click", function () {
+            const owner = homeworkOfKey(currentListKey);
+            const sets = owner && library.homework[owner.course];
+            const set = sets && sets[owner.id];
+            if (!set) return;
+            const key = currentListKey;
+            const list = library.lists[key] || [];
+            const now = Date.now();
+            // The set and its questions are marked deleted, so it disappears on your other devices too.
+            delete sets[owner.id];
+            library.deleted[set.id] = now;
+            list.forEach(function (question) { library.deleted[question.id] = now; });
+            delete library.lists[key];
+            commitSave();
+            location.hash = "#home";
+            showToast("Deleted “" + set.title + "”.", "Undo", function () {
+                const later = Date.now();
+                set.updated = later;
+                sets[set.id] = set;
+                delete library.deleted[set.id];
+                list.forEach(function (question) { question.updated = later; delete library.deleted[question.id]; });
+                library.lists[key] = list;
+                commitSave();
+                renderHome();
+            });
+        });
+
+        // "+ New homework": the next "Homework week N", opened straight in the editor.
+        byId("courses").addEventListener("click", function (event) {
+            const button = event.target.closest("[data-new-homework]");
+            if (!button) return;
+            const courseId = button.dataset.newHomework;
+            const sets = library.homework[courseId] || (library.homework[courseId] = {});
+            const numbers = homeworkSets(courseId).map(function (set) { const n = set.title.match(/(\d+)\s*$/); return n ? Number(n[1]) : 0; });
+            const id = newId().replace(/[^A-Za-z0-9]/g, "").slice(0, 20);
+            const now = Date.now();
+            sets[id] = { id: id, title: "Homework week " + (Math.max(0, ...numbers) + 1), added: now, updated: now };
+            commitSave();
+            openEditorAfterNavigation = true;
+            location.hash = "#" + courseId + "/hw/" + id;
+        });
+        let openEditorAfterNavigation = false;
 
         /* ---------- Reader ---------- */
         function renderReader() {
@@ -2494,29 +2637,24 @@
             menuButton.hidden = empty;
             problemScrubber.max = Math.max(0, questions.length - 1);
             byId("reader-empty-text").textContent = "Nothing here yet.";
-            renderTabs();
+            byId("list-actions").hidden = !currentRoute.homework;
             renderProblemLinks();
             goToQuestion(currentQuestion, true);
         }
 
-        function routeHash(route, kind, number) {
-            return `#${route.course.id}/${route.week}/${kind}` + (number ? "/" + number : "");
-        }
-
-        function renderTabs() {
-            byId("reader-tabs").innerHTML = kinds.map(function (kind) {
-                const active = kind[0] === currentRoute.kind;
-                return `<a href="${routeHash(currentRoute, kind[0])}"${active ? ' class="active" aria-current="page"' : ""}>${kind[1]}</a>`;
-            }).join("");
+        // "#math1/3" or "#math1/hw/<id>", plus "/4" for question 4.
+        function routeHash(route, number) {
+            return route.base + (number ? "/" + number : "");
         }
 
         function renderProblemLinks() {
             let lastChapter = null;
             problemLinks.innerHTML = questions.map(function (question, index) {
+                // Homework has no chapters; book questions are grouped by chapter.
                 const chapter = question.chapter.trim() || "Other";
-                const heading = chapter !== lastChapter ? `<h3>${escapeHtml(chapter)}</h3>` : "";
+                const heading = !currentRoute.homework && chapter !== lastChapter ? `<h3>${escapeHtml(chapter)}</h3>` : "";
                 lastChapter = chapter;
-                return heading + `<a href="${routeHash(currentRoute, currentRoute.kind, index + 1)}" data-question="${index}">` +
+                return heading + `<a href="${routeHash(currentRoute, index + 1)}" data-question="${index}">` +
                     `<span class="menu-number">${index + 1}</span><span>${escapeHtml(questionLabel(question))}</span></a>`;
             }).join("");
         }
@@ -2542,13 +2680,12 @@
             });
             closeMenu();
 
-            const weekTitle = currentRoute.course.weeks[currentRoute.week - 1];
             if (question) {
-                history.replaceState(null, "", routeHash(currentRoute, currentRoute.kind, currentQuestion + 1));
-                document.title = `Q${currentQuestion + 1} · ${questionLabel(question)} · Library`;
+                history.replaceState(null, "", routeHash(currentRoute, currentQuestion + 1));
+                document.title = `${questionLabel(question)} · ${currentRoute.title} · Library`;
             } else {
-                history.replaceState(null, "", routeHash(currentRoute, currentRoute.kind));
-                document.title = `${weekTitle} · Library`;
+                history.replaceState(null, "", routeHash(currentRoute));
+                document.title = `${currentRoute.title} · Library`;
             }
             if (changed) window.scrollTo(0, 0);
         }
@@ -2769,7 +2906,19 @@
             previewTimer = setTimeout(function () {
                 updateEditorPreview();
                 updateLatexPreviews();
+                updateTextPreviews();
             }, 120);
+        }
+
+        // Question and Notes: when they contain $…$, show how the maths comes out, right under the box.
+        function updateTextPreviews() {
+            ["prompt", "notes"].forEach(function (name) {
+                const output = editor.querySelector('[data-text-preview="' + name + '"]');
+                const value = fields[name].value;
+                if (!/\$[^$]+\$/.test(value)) { output.innerHTML = ""; return; }
+                output.innerHTML = blocksHtml(value);
+                renderMath(output);
+            });
         }
 
         function updateEditorPreview() {
@@ -2834,7 +2983,7 @@
                 if (term && !haystack.includes(term)) return;
 
                 const chapter = question.chapter.trim() || "Other";
-                if (chapter !== lastChapter) {
+                if (!currentRoute.homework && chapter !== lastChapter) {
                     html += `<h4 class="editor-list-chapter">${escapeHtml(chapter)}</h4>`;
                     lastChapter = chapter;
                 }
@@ -2893,6 +3042,7 @@
             renderEditorList();
             updateEditorPreview();
             updateLatexPreviews();
+            updateTextPreviews();
             updateMoreToggle();
 
             const active = editorList.querySelector(".active");
@@ -2915,10 +3065,15 @@
             if (!currentRoute || editor.open) return;
             closeMenu();
             const course = currentRoute.course;
-            byId("editor-kicker").textContent = course.unit + " " + currentRoute.week + " · " + kindLabel(currentRoute.kind);
-            byId("editor-week-title").textContent = course.weeks[currentRoute.week - 1];
+            byId("editor-kicker").textContent = currentRoute.kicker;
+            byId("editor-week-title").textContent = currentRoute.title;
             const startEmpty = !questions.length;
-            if (startEmpty) { questions.push(blankQuestion("")); currentQuestion = 0; }
+            if (startEmpty) {
+                const first = blankQuestion("");
+                if (currentRoute.homework) first.reference = "1"; // homework questions are just numbered
+                questions.push(first);
+                currentQuestion = 0;
+            }
             editorSession = true;
             let preview = false;
             try { preview = localStorage.getItem("libraryEditorPreview") === "1"; } catch (error) {}
@@ -2928,7 +3083,7 @@
             editor.scrollTop = 0;
             showSaveState();
             loadEditorQuestion();
-            if (startEmpty) fields.reference.focus();
+            if (startEmpty) (currentRoute.homework ? fields.prompt : fields.reference).focus();
             let bookPanel = false;
             try { bookPanel = localStorage.getItem("libraryEditorBook") === "1"; } catch (error) {}
             if (bookPanel) showEditorBook(true);
@@ -3071,7 +3226,79 @@
 
         editorList.addEventListener("dragend", function () { dragFrom = null; clearDropMarks(); });
 
-        /* LaTeX buttons (shown under a LaTeX box while you type in it) */
+        /* ---------- LaTeX help (only while you type in a maths box) ----------
+         * - a few quick buttons, and "more" for a palette grouped by topic
+         * - type "\" and a few letters for suggestions (↑ ↓ to choose, Tab or Enter to insert)
+         * - "{" closes itself; Tab jumps to the next empty {} (Shift+Tab goes back)
+         * Snippets: "#" is where the cursor (or the selected text) goes.
+         */
+        const latexPalette = [
+            ["Basics", [
+                ["\\frac{#}{}", "\\frac{a}{b}"], ["^{#}", "x^{n}"], ["_{#}", "x_{n}"], ["\\sqrt{#}", "\\sqrt{x}"], ["\\sqrt[]{#}", "\\sqrt[n]{x}"],
+                ["\\pm ", "\\pm"], ["\\cdot ", "\\cdot"], ["\\times ", "\\times"], ["\\neq ", "\\neq"], ["\\leq ", "\\leq"], ["\\geq ", "\\geq"],
+                ["\\approx ", "\\approx"], ["\\infty", "\\infty"], ["\\left|#\\right|", "|x|"], ["\\left(#\\right)", "(\\,)"],
+                ["\\left[#\\right]", "[\\,]"], ["\\{#\\}", "\\{\\,\\}"], ["\\text{#}", "\\text{text}"], ["\\quad ", "\\square\\,\\square"]
+            ]],
+            ["Greek", [
+                ["\\alpha ", "\\alpha"], ["\\beta ", "\\beta"], ["\\gamma ", "\\gamma"], ["\\delta ", "\\delta"], ["\\epsilon ", "\\epsilon"],
+                ["\\theta ", "\\theta"], ["\\lambda ", "\\lambda"], ["\\mu ", "\\mu"], ["\\pi ", "\\pi"], ["\\sigma ", "\\sigma"], ["\\tau ", "\\tau"],
+                ["\\phi ", "\\phi"], ["\\omega ", "\\omega"], ["\\Delta ", "\\Delta"], ["\\Sigma ", "\\Sigma"], ["\\Phi ", "\\Phi"], ["\\Omega ", "\\Omega"]
+            ]],
+            ["Calculus", [
+                ["y'", "y'"], ["y''", "y''"], ["\\frac{d#}{dx}", "\\frac{dy}{dx}"], ["\\frac{d^2#}{dx^2}", "\\frac{d^2y}{dx^2}"],
+                ["\\frac{\\partial #}{\\partial }", "\\frac{\\partial f}{\\partial x}"], ["\\int #\\,dx", "\\int"], ["\\int_{#}^{} \\,dx", "\\int_a^b"],
+                ["\\sum_{#}^{}", "\\sum"], ["\\lim_{# \\to }", "\\lim"], ["\\to ", "\\to"], ["e^{#}", "e^{x}"], ["\\ln ", "\\ln"], ["\\log ", "\\log"],
+                ["\\sin ", "\\sin"], ["\\cos ", "\\cos"], ["\\tan ", "\\tan"], ["\\mathcal{L}\\{#\\}", "\\mathcal{L}\\{f\\}"], ["\\mathcal{L}^{-1}\\{#\\}", "\\mathcal{L}^{-1}"]
+            ]],
+            ["Matrices", [
+                ["\\begin{pmatrix} # & \\\\  & \\end{pmatrix}", "\\begin{pmatrix}a&b\\\\c&d\\end{pmatrix}"],
+                ["\\begin{pmatrix} # &  &  \\\\  &  &  \\\\  &  &  \\end{pmatrix}", "\\begin{pmatrix}\\cdot&\\cdot&\\cdot\\\\\\cdot&\\cdot&\\cdot\\\\\\cdot&\\cdot&\\cdot\\end{pmatrix}"],
+                ["\\begin{vmatrix} # & \\\\  & \\end{vmatrix}", "\\begin{vmatrix}a&b\\\\c&d\\end{vmatrix}"],
+                ["\\begin{pmatrix} # \\\\  \\end{pmatrix}", "\\begin{pmatrix}x\\\\y\\end{pmatrix}"],
+                ["\\left[\\begin{array}{cc|c} # &  &  \\\\  &  &  \\end{array}\\right]", "\\left[\\begin{array}{cc|c}a&b&c\\\\d&e&f\\end{array}\\right]"],
+                ["\\det ", "\\det"], ["^{T}", "A^{T}"], ["^{-1}", "A^{-1}"], ["\\vec{#}", "\\vec{v}"], ["\\mathbf{#}", "\\mathbf{v}"],
+                ["\\|#\\|", "\\|v\\|"], ["\\langle #,  \\rangle", "\\langle u,v\\rangle"], ["\\mathbb{R}^{#}", "\\mathbb{R}^n"],
+                ["\\in ", "\\in"], ["\\subseteq ", "\\subseteq"], ["\\operatorname{span}\\{#\\}", "\\operatorname{span}"],
+                ["\\cdots ", "\\cdots"], ["\\vdots ", "\\vdots"], ["\\ddots ", "\\ddots"]
+            ]],
+            ["Signals", [
+                ["e^{j#}", "e^{j\\theta}"], ["e^{j\\omega t}", "e^{j\\omega t}"], ["\\angle ", "\\angle"], ["\\omega_0", "\\omega_0"],
+                ["\\delta[#]", "\\delta[n]"], ["u[#]", "u[n]"], ["x[#]", "x[n]"], ["X(e^{j\\hat\\omega})", "X(e^{j\\hat\\omega})"], ["\\hat{\\omega}", "\\hat\\omega"],
+                ["\\ast ", "x \\ast h"], ["\\mathcal{F}\\{#\\}", "\\mathcal{F}"], ["\\operatorname{sinc}(#)", "\\operatorname{sinc}"],
+                ["\\operatorname{Re}\\{#\\}", "\\operatorname{Re}"], ["\\operatorname{Im}\\{#\\}", "\\operatorname{Im}"], ["\\overline{#}", "\\overline{z}"],
+                ["f_s", "f_s"], ["T_s", "T_s"], ["\\sum_{k=-\\infty}^{\\infty} #", "\\sum_{-\\infty}^{\\infty}"]
+            ]],
+            ["Steps", [
+                ["\\\\\n", "\\hookleftarrow"], ["&= ", "\\&="], ["\\Rightarrow ", "\\Rightarrow"], ["\\Leftrightarrow ", "\\Leftrightarrow"],
+                ["\\therefore ", "\\therefore"], ["\\boxed{#}", "\\boxed{x}"], ["\\begin{cases} # & \\text{if }  \\\\  & \\text{otherwise} \\end{cases}", "\\begin{cases}a\\\\b\\end{cases}"],
+                ["\\underbrace{#}_{}", "\\underbrace{x}_{}"], ["\\cancel{#}", "\\cancel{x}"]
+            ]]
+        ];
+
+        // Words you can type after "\" (from the palette, plus a few more), with what they insert.
+        const latexWords = (function () {
+            const words = new Map();
+            latexPalette.forEach(function (group) {
+                group[1].forEach(function (item) {
+                    const name = item[0].match(/^\\([a-zA-Z]+)/);
+                    if (name && !words.has(name[1])) words.set(name[1], item[0].slice(1));
+                });
+            });
+            ["varepsilon", "varphi", "eta", "zeta", "kappa", "nu", "xi", "rho", "chi", "psi", "Gamma", "Theta", "Lambda", "Pi", "Psi",
+             "cdots", "ldots", "partial", "nabla", "forall", "exists", "neq", "equiv", "propto", "sim", "circ", "deg", "max", "min",
+             "arg", "arcsin", "arccos", "arctan", "sinh", "cosh", "tanh", "exp", "dim", "ker", "rank", "mid", "perp", "parallel",
+             "cup", "cap", "emptyset", "Rightarrow", "Leftarrow", "leftrightarrow", "mapsto", "uparrow", "downarrow", "le", "ge"].forEach(function (word) {
+                if (!words.has(word)) words.set(word, word + " ");
+            });
+            [["frac", "frac{#}{}"], ["dfrac", "dfrac{#}{}"], ["sqrt", "sqrt{#}"], ["text", "text{#}"], ["mathbb", "mathbb{#}"], ["mathcal", "mathcal{#}"],
+             ["hat", "hat{#}"], ["bar", "bar{#}"], ["dot", "dot{#}"], ["ddot", "ddot{#}"], ["tilde", "tilde{#}"], ["operatorname", "operatorname{#}"],
+             ["begin", "begin{#}\n\n\\end{}"], ["left", "left(#\\right)"], ["int", "int_{#}^{} \\,dx"], ["sum", "sum_{#}^{}"], ["prod", "prod_{#}^{}"],
+             ["lim", "lim_{# \\to }"], ["pmatrix", "begin{pmatrix} # & \\\\  & \\end{pmatrix}"], ["bmatrix", "begin{bmatrix} # & \\\\  & \\end{bmatrix}"],
+             ["vmatrix", "begin{vmatrix} # & \\\\  & \\end{vmatrix}"], ["cases", "begin{cases} # \\\\  \\end{cases}"], ["aligned", "begin{aligned} # &=  \\\\ &=  \\end{aligned}"]
+            ].forEach(function (pair) { words.set(pair[0], pair[1]); });
+            return words;
+        })();
+
         function insertSnippet(textarea, snippet) {
             const start = textarea.selectionStart;
             const end = textarea.selectionEnd;
@@ -3085,19 +3312,150 @@
             textarea.dispatchEvent(new Event("input", { bubbles: true }));
         }
 
+        // Draws a palette label as real maths (plain text until KaTeX has loaded).
+        function mathLabel(latex) {
+            if (window.katex && !mathUnavailable) {
+                try { return katex.renderToString(latex, { throwOnError: true }); } catch (error) {}
+            }
+            return escapeHtml(latex);
+        }
+
         editor.querySelectorAll("[data-latex-tools]").forEach(function (toolbar) {
             const target = toolbar.dataset.latexTools;
-            const tools = (target === "solutionEquation" ? solutionTools : []).concat(latexTools);
+            const textarea = fields[target];
+            const quick = (target === "solutionEquation" ? solutionTools : []).concat(latexTools);
+            let group = 0;
 
-            toolbar.innerHTML = tools.map(function (tool, index) {
-                return `<button type="button" tabindex="-1" title="${escapeHtml(tool[2])}" data-snippet-index="${index}">${escapeHtml(tool[0])}</button>`;
-            }).join("");
+            const suggestions = document.createElement("div");
+            suggestions.className = "latex-suggestions";
+            suggestions.hidden = true;
+            textarea.insertAdjacentElement("afterend", suggestions);
+            let matches = [];
+            let chosen = 0;
 
-            // Keep the textarea's cursor and selection when a tool is clicked.
+            function drawToolbar() {
+                const open = toolbar.classList.contains("palette-open");
+                toolbar.innerHTML =
+                    '<div class="latex-quick">' + quick.map(function (tool, index) {
+                        return `<button type="button" tabindex="-1" title="${escapeHtml(tool[2])}" data-quick="${index}">${escapeHtml(tool[0])}</button>`;
+                    }).join("") + `<button type="button" tabindex="-1" class="latex-more" data-more>${open ? "less" : "more"}</button></div>` +
+                    (open ? '<div class="latex-groups">' + latexPalette.map(function (item, index) {
+                        return `<button type="button" tabindex="-1" data-group="${index}"${index === group ? ' aria-pressed="true"' : ""}>${item[0]}</button>`;
+                    }).join("") + '</div><div class="latex-palette">' + latexPalette[group][1].map(function (item, index) {
+                        return `<button type="button" tabindex="-1" title="${escapeHtml(item[0].replace("#", "").trim())}" data-symbol="${index}">${mathLabel(item[1])}</button>`;
+                    }).join("") + "</div>" : "");
+            }
+
+            drawToolbar();
+
+            // Keep the textarea's cursor and selection when anything here is clicked.
             toolbar.addEventListener("mousedown", function (event) { event.preventDefault(); });
             toolbar.addEventListener("click", function (event) {
-                const button = event.target.closest("[data-snippet-index]");
-                if (button) insertSnippet(fields[target], tools[Number(button.dataset.snippetIndex)][1]);
+                const button = event.target.closest("button");
+                if (!button) return;
+                if (button.dataset.quick !== undefined) insertSnippet(textarea, quick[Number(button.dataset.quick)][1]);
+                else if (button.dataset.symbol !== undefined) insertSnippet(textarea, latexPalette[group][1][Number(button.dataset.symbol)][0]);
+                else if (button.hasAttribute("data-more")) { toolbar.classList.toggle("palette-open"); drawToolbar(); }
+                else if (button.dataset.group !== undefined) { group = Number(button.dataset.group); drawToolbar(); }
+            });
+
+            /* "\" suggestions */
+            function wordBeforeCursor() {
+                const before = textarea.value.slice(0, textarea.selectionStart);
+                const match = before.match(/\\([a-zA-Z]{1,20})$/);
+                return match && textarea.selectionStart === textarea.selectionEnd ? match[1] : null;
+            }
+
+            function closeSuggestions() {
+                suggestions.hidden = true;
+                matches = [];
+            }
+
+            function showSuggestions() {
+                const word = wordBeforeCursor();
+                if (!word) { closeSuggestions(); return; }
+                const lower = word.toLowerCase();
+                matches = [...latexWords.keys()]
+                    .filter(function (name) { return name.toLowerCase().startsWith(lower) && name !== word; })
+                    .sort(function (a, b) { return (a.startsWith(word) ? 0 : 1) - (b.startsWith(word) ? 0 : 1) || a.length - b.length || a.localeCompare(b); })
+                    .slice(0, 7);
+                if (!matches.length) { closeSuggestions(); return; }
+                chosen = 0;
+                drawSuggestions();
+                suggestions.hidden = false;
+            }
+
+            function drawSuggestions() {
+                suggestions.innerHTML = matches.map(function (name, index) {
+                    const preview = latexWords.get(name).replace(/#/g, "").replace(/\n/g, " ");
+                    let shown = "";
+                    if (window.katex) { try { shown = katex.renderToString("\\" + preview.replace(/\{\}/g, "{\\square}").replace(/\{ *\}/g, "{\\square}"), { throwOnError: true }); } catch (error) { shown = ""; } }
+                    return `<button type="button" tabindex="-1" data-suggestion="${index}"${index === chosen ? ' class="chosen"' : ""}><span class="latex-word">\\${escapeHtml(name)}</span>${shown ? `<span class="latex-look">${shown}</span>` : ""}</button>`;
+                }).join("");
+            }
+
+            function acceptSuggestion(index) {
+                const name = matches[index];
+                const word = wordBeforeCursor();
+                if (!name || word === null) return;
+                const end = textarea.selectionStart;
+                textarea.setSelectionRange(end - word.length, end);
+                textarea.setRangeText("", end - word.length, end, "start");
+                closeSuggestions();
+                insertSnippet(textarea, latexWords.get(name));
+            }
+
+            suggestions.addEventListener("mousedown", function (event) { event.preventDefault(); });
+            suggestions.addEventListener("click", function (event) {
+                const button = event.target.closest("[data-suggestion]");
+                if (button) acceptSuggestion(Number(button.dataset.suggestion));
+            });
+
+            textarea.addEventListener("input", showSuggestions);
+            textarea.addEventListener("blur", closeSuggestions);
+            textarea.addEventListener("click", closeSuggestions);
+
+            // The next (or previous) empty {} after (before) the cursor.
+            function jumpToSlot(backwards) {
+                const value = textarea.value;
+                const at = textarea.selectionStart;
+                const index = backwards ? value.lastIndexOf("{}", Math.max(0, at - 2)) : value.indexOf("{}", at);
+                if (index === -1 || (backwards && index >= at - 1)) return false;
+                textarea.setSelectionRange(index + 1, index + 1);
+                return true;
+            }
+
+            textarea.addEventListener("keydown", function (event) {
+                if (event.metaKey || event.ctrlKey || event.altKey) return;
+                if (!suggestions.hidden && matches.length) {
+                    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                        event.preventDefault();
+                        chosen = (chosen + (event.key === "ArrowDown" ? 1 : matches.length - 1)) % matches.length;
+                        drawSuggestions();
+                        return;
+                    }
+                    if (event.key === "Tab" || event.key === "Enter") { event.preventDefault(); acceptSuggestion(chosen); return; }
+                    if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); closeSuggestions(); return; }
+                }
+                const start = textarea.selectionStart;
+                const end = textarea.selectionEnd;
+                if (event.key === "{") {
+                    // "{" closes itself (and wraps any selected text).
+                    event.preventDefault();
+                    const selected = textarea.value.slice(start, end);
+                    textarea.setRangeText("{" + selected + "}", start, end, "end");
+                    textarea.setSelectionRange(start + 1 + selected.length, start + 1 + selected.length);
+                    textarea.dispatchEvent(new Event("input", { bubbles: true }));
+                } else if (event.key === "}" && start === end && textarea.value[start] === "}") {
+                    event.preventDefault();
+                    textarea.setSelectionRange(start + 1, start + 1);
+                } else if (event.key === "Backspace" && start === end && textarea.value.slice(start - 1, start + 1) === "{}") {
+                    event.preventDefault();
+                    textarea.setRangeText("", start - 1, start + 1, "start");
+                    textarea.dispatchEvent(new Event("input", { bubbles: true }));
+                } else if (event.key === "Tab" && start === end) {
+                    if (jumpToSlot(event.shiftKey)) event.preventDefault();
+                }
             });
         });
 
@@ -3308,7 +3666,7 @@
             Object.keys(library.sheets).forEach(function (key) {
                 if (sheetHasContent(library.sheets[key])) sheets[key] = library.sheets[key];
             });
-            const data = { version: 3, exported: new Date().toISOString(), lists: lists, sheets: sheets };
+            const data = { version: 3, exported: new Date().toISOString(), lists: lists, homework: library.homework, sheets: sheets };
             const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
             const link = document.createElement("a");
             link.href = URL.createObjectURL(blob);
@@ -3361,7 +3719,8 @@
                 }
                 const sheetCount = Object.keys(sheets).length;
                 if (!count && !sheetCount) throw new Error("That file has no questions in it.");
-                return { kind: "all", lists: lists, sheets: sheets, count: count, sheetCount: sheetCount };
+                const homework = cleanLibrary({ homework: data.homework }).homework;
+                return { kind: "all", lists: lists, homework: homework, sheets: sheets, count: count, sheetCount: sheetCount };
             }
             throw new Error("That isn't a Library backup file.");
         }
@@ -3408,6 +3767,17 @@
                 groupChapters(list);
                 library.order[key] = now;
             }
+            // Homework sets come along (a set you already have keeps its name).
+            if (replace) library.homework = {};
+            Object.keys(backup.homework || {}).forEach(function (courseId) {
+                const sets = library.homework[courseId] || (library.homework[courseId] = {});
+                Object.values(backup.homework[courseId]).forEach(function (set) {
+                    if (!sets[set.id]) sets[set.id] = Object.assign({}, set, { updated: now });
+                    delete library.deleted[set.id];
+                });
+            });
+            ensureHomeworkSets(library);
+
             // Cheat sheets: replaced, or added to empty ones (a sheet you already drew is kept).
             Object.keys(backup.sheets).forEach(function (key) {
                 if (replace || !sheetHasContent(library.sheets[key])) {
@@ -4062,6 +4432,18 @@
                     if (order) result.order[key] = order;
                 });
 
+                // Homework sets: newest version of each (names can change), unless deleted later.
+                courses.forEach(function (course) {
+                    const mine = local.homework[course.id] || {};
+                    const theirs = remote.homework[course.id] || {};
+                    new Set(Object.keys(mine).concat(Object.keys(theirs))).forEach(function (id) {
+                        const set = !theirs[id] || (mine[id] && (mine[id].updated || 0) >= (theirs[id].updated || 0)) ? mine[id] : theirs[id];
+                        const removed = deleted[id];
+                        if (typeof removed === "number" && removed >= (set.updated || 0)) return;
+                        (result.homework[course.id] || (result.homework[course.id] = {}))[id] = set;
+                    });
+                });
+
                 // Books (the list): newest version of each, unless deleted later.
                 new Set(Object.keys(local.books).concat(Object.keys(remote.books))).forEach(function (id) {
                     const mine = local.books[id];
@@ -4077,7 +4459,7 @@
                     const theirs = remote.sheets[key];
                     result.sheets[key] = !theirs || (mine && (mine.updated || 0) >= (theirs.updated || 0)) ? mine : theirs;
                 });
-                return result;
+                return ensureHomeworkSets(result);
             }
 
             function referencedPhotos(lib) {
@@ -4965,16 +5347,28 @@
         /*
          * Routes:
          *   #home
-         *   #math1/1                 a week (Book, or Homework if only homework exists yet)
-         *   #math1/1/homework/3      question 3 of week 1's homework
-         *   #math1/midterm, #math1/final   cheat sheets
-         *   #math1/books             the course's books on this device
-         *   #math1/books/<id>/142    reading a book at page 142 ("last" = the book you read last)
-         * Older links (#week1, #math1/1/4) still work and open Book.
+         *   #math1/1, #math1/1/4         week 1 (question 4)
+         *   #math1/hw/<id>, …/<id>/3     a homework set (question 3)
+         *   #math1/midterm, #math1/final cheat sheets
+         *   #math1/books                 the course's books
+         *   #math1/books/<id>/142        reading a book at page 142 ("last" = the book you read last)
+         * Older links still work: #week1, #math1/1/book/4, and #math1/1/homework (→ "Homework week 1").
          */
+        function weekRoute(course, week, number) {
+            return { type: "list", course: course, key: listKey(course, week), base: "#" + course.id + "/" + week,
+                title: course.weeks[week - 1], kicker: course.name + " · " + course.unit + " " + week, homework: false, question: Math.max(1, number || 1) };
+        }
+
+        function homeworkRoute(course, setId, number) {
+            const set = (library.homework[course.id] || {})[setId];
+            if (!set) return null;
+            return { type: "list", course: course, key: homeworkKey(course.id, setId), base: "#" + course.id + "/hw/" + setId,
+                title: set.title, kicker: course.name + " · Homework", homework: true, question: Math.max(1, number || 1) };
+        }
+
         function parseRoute() {
             const hash = location.hash.slice(1);
-            if (hash === "week1") return { type: "list", course: courses[0], week: 1, kind: "book", question: 1 };
+            if (hash === "week1") return weekRoute(courses[0], 1, 1);
             const parts = hash.split("/");
             const course = courses.find(function (item) { return item.id === parts[0]; });
             if (!course) return null;
@@ -4983,16 +5377,11 @@
                 if (!parts[2]) return { type: "books", course: course };
                 return { type: "book", course: course, book: decodeURIComponent(parts[2]), page: parts[3] ? decodeURIComponent(parts[3]) : "" };
             }
+            if (parts[1] === "hw") return homeworkRoute(course, parts[2], Number(parts[3]));
             const week = Number(parts[1]);
             if (!Number.isInteger(week) || week < 1 || week > course.weeks.length) return null;
-            let kind = parts[2] === "homework" || parts[2] === "book" ? parts[2] : null;
-            const number = Number(kind ? parts[3] : parts[2]);
-            if (!kind) {
-                const hasBook = (library.lists[listKey(course, week, "book")] || []).length > 0;
-                const hasHomework = (library.lists[listKey(course, week, "homework")] || []).length > 0;
-                kind = !hasBook && hasHomework && !number ? "homework" : "book";
-            }
-            return { type: "list", course: course, week: week, kind: kind, question: Math.max(1, number || 1) };
+            if (parts[2] === "homework") return homeworkRoute(course, "week" + week, Number(parts[3])) || weekRoute(course, week, 1);
+            return weekRoute(course, week, Number(parts[2] === "book" ? parts[3] : parts[2]));
         }
 
         function showPage(event) {
@@ -5026,12 +5415,13 @@
                 return;
             }
 
-            currentListKey = listKey(route.course, route.week, route.kind);
+            currentListKey = route.key;
             questions = listQuestions(currentListKey);
             currentQuestion = route.question - 1;
-            byId("reader-title").textContent = route.course.weeks[route.week - 1];
+            byId("reader-title").textContent = route.title;
             renderReader();
             window.scrollTo(0, 0);
+            if (openEditorAfterNavigation) { openEditorAfterNavigation = false; openEditor(); }
         }
 
         window.addEventListener("hashchange", showPage);
