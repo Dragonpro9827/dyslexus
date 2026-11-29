@@ -17,18 +17,7 @@
 
 Download `index.html` and open it in a browser. Everything saves locally.
 
-Courses are set at the top of the script:
-
-```js
-const courses = [
-  {
-    id: "math1",   // don't change once you have data
-    name: "Math 1",
-    unit: "Week",
-    weeks: ["Differential Equations", "Vectors"]
-  }
-];
-```
+Add and rename courses and weeks in **Settings → Courses**. They sync and back up with everything else, so anyone using the page can set up their own.
 
 ## Sync
 
