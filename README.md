@@ -23,30 +23,6 @@
   <a href="#%EF%B8%8F-keyboard">Keyboard</a>
 </p>
 
-<br>
-
-> *Solve the following homogeneous differential equation.*
->
-> $$y'' - 5y' + 6y = 0$$
->
-> <details>
-> <summary><b>Show the working</b> &nbsp;<kbd>Space</kbd></summary>
->
-> $$
-> \begin{aligned}
-> r^2 - 5r + 6 &= 0 \\
-> (r-2)(r-3) &= 0 \\
-> r_1 = 2,\quad r_2 &= 3 \\
-> y &= C_1 e^{2x} + C_2 e^{3x}
-> \end{aligned}
-> $$
->
-> </details>
-
-<p align="center"><sub>☝️ That's what a question feels like in Dyslexus. Try it on paper, then reveal.</sub></p>
-
-<br>
-
 ## ✦ Features
 
 <table>
