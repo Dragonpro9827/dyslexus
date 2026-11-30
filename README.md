@@ -6,7 +6,7 @@
 
 - Courses split into weeks, each with its own questions
 - LaTeX rendered live with KaTeX
-- Try it on paper, show the working, mark it got it or again
+- Practice mode hides the working until you show it
 - Printable A4 cheat sheets
 - Read your PDF textbooks inside the app
 - Attach photos of your handwritten answers
@@ -33,6 +33,5 @@ You can also export a JSON backup from **Settings → Backup**.
 | :-- | :-- |
 | <kbd>←</kbd> <kbd>→</kbd> | Previous / next question |
 | <kbd>Space</kbd> | Show working |
-| <kbd>1</kbd> <kbd>2</kbd> | Again / Got it |
 | <kbd>E</kbd> | Edit |
 | <kbd>Esc</kbd> | Close |
