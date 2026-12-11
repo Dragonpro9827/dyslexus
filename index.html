@@ -10,18 +10,18 @@
   <style>
     :root { color-scheme: dark; --bg: #101214; --text: #dce0e4; --muted: #8d959e; --line: #2a2e33; }
     * { box-sizing: border-box; }
-    body { margin: 0; background: var(--bg); color: var(--text); font: var(--page-text, 16px)/1.6 var(--page-font, system-ui, sans-serif); }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 system-ui, sans-serif; }
     button, a { -webkit-tap-highlight-color: transparent; }
     button { font: inherit; color: inherit; cursor: pointer; }
     a { color: inherit; text-underline-offset: .2em; }
     button:focus-visible, a:focus-visible { outline: 2px solid #a9bfd5; outline-offset: 5px; }
-    .page { width: min(calc(100% - 48px), var(--content-width, 760px)); margin: 48px auto 0; }
+    .page { width: min(calc(100% - 48px), 840px); margin: 48px auto 0; }
     header { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; }
     h1 { font-size: 1.5em; font-weight: 560; letter-spacing: -.8px; line-height: 1.2; margin: 0; }
     header a { color: var(--muted); font-size: .875em; text-decoration: none; }
     header a:hover { color: var(--text); }
-    .scene { position: relative; width: min(var(--scene-width, 1560px), calc(100vw - 24px)); margin: 12px 0 0 50%; transform: translateX(-50%); }
-    canvas { display: block; width: 100%; height: var(--scene-height, clamp(320px, 38vw, 460px)); filter: brightness(var(--scene-brightness, 1)); }
+    .scene { position: relative; width: min(1200px, calc(100vw - 24px)); margin: 12px 0 0 50%; transform: translateX(-50%); }
+    canvas { display: block; width: 100%; height: clamp(320px, 38vw, 460px); }
     .controls { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 2px 0 25px; color: var(--muted); font-size: 13px; }
     .palette { display: inline-flex; gap: 4px; }
     .palette button, .playback button { border: 0; background: transparent; color: var(--muted); padding: 5px 8px; font-size: 13px; }
@@ -37,25 +37,11 @@
     .content { padding: 27px 0 56px; min-height: 180px; }
     .content h2 { font-size: 1.0625em; font-weight: 500; margin: 0 0 8px; letter-spacing: -.2px; }
     .content p { margin: 0; color: var(--muted); font-size: .875em; }
-    .settings { position: fixed; right: 16px; top: 16px; z-index: 2; font-size: 14px; }
-    .settings summary { width: fit-content; margin-left: auto; padding: 6px 12px; cursor: pointer; background: #191c20; border: 1px solid var(--line); }
-    .settings form { width: min(320px, calc(100vw - 32px)); max-height: min(72vh, 590px); overflow: auto; margin-top: 8px; padding: 12px; background: #191c20; border: 1px solid var(--line); }
-    .settings fieldset { border: 0; margin: 0 0 12px; padding: 0; }
-    .settings legend { color: #a9bfd5; padding: 0 0 6px; }
-    .settings label { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; margin-bottom: 8px; }
-    .settings input, .settings select { grid-column: 1 / -1; width: 100%; margin: 0; accent-color: #a9bfd5; }
-    .settings output { color: var(--muted); font-variant-numeric: tabular-nums; }
-    .settings button { background: transparent; border: 1px solid var(--line); padding: 4px 8px; }
-    @media (max-width: 600px) {
-      .settings { top: auto; bottom: 12px; display: flex; flex-direction: column-reverse; gap: 8px; }
-      .settings form { max-height: 46vh; margin-top: 0; }
-    }
-    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
     [hidden] { display: none !important; }
     @media (max-width: 600px) {
-      .page { width: min(calc(100% - 36px), var(--content-width, 760px)); margin-top: 30px; }
+      .page { width: min(calc(100% - 36px), 840px); margin-top: 30px; }
       .scene { margin-top: 6px; }
-      canvas { height: var(--mobile-height, auto); aspect-ratio: 1.5; }
+      canvas { height: auto; aspect-ratio: 1.5; }
       .tabs { gap: 0; justify-content: space-between; flex-wrap: wrap; }
 
       .controls { padding-bottom: 18px; }
@@ -67,14 +53,6 @@
   </style>
 </head>
 <body>
-  <details class="settings">
-    <summary>Settings</summary>
-    <form id="site-settings" autocomplete="off">
-      <fieldset id="scene-settings"><legend>Space scene</legend></fieldset>
-      <fieldset id="type-settings"><legend>Page layout</legend></fieldset>
-      <button type="button" id="reset-settings">Reset settings</button>
-    </form>
-  </details>
   <div class="page">
     <header>
       <h1>dyslexus</h1>
@@ -82,13 +60,13 @@
     </header>
 
     <div class="scene">
-      <canvas id="battle" role="img" aria-label="An animated ASCII space battle. Fighter wings launch from a planet in the lower right and join an ongoing fleet battle."></canvas>
+      <canvas id="battle" role="img" aria-label="An animated ASCII space battle. A fleet advances from the left while escorts screen their cruisers and fighters rise from the planet in the lower right to intercept."></canvas>
     </div>
 
     <div class="controls">
       <div class="palette" role="group" aria-label="Battle colors">
-        <button type="button" data-palette="mono" aria-pressed="true">Monochrome</button>
-        <button type="button" data-palette="color" aria-pressed="false">Color</button>
+        <button type="button" data-palette="mono" aria-pressed="false">Monochrome</button>
+        <button type="button" data-palette="color" aria-pressed="true">Color</button>
       </div>
       <div class="playback">
         <button type="button" id="pause" aria-label="Pause battle">Pause</button>
@@ -147,61 +125,13 @@
       color: { hull: ['#82c4d6', '#d2a29b'], trim: ['#b7e9ef', '#f0d0ad'], engine: ['#69d3e2', '#de9c67'], shot: ['#91f1c8', '#ff887d'], shield: ['#9baceb', '#d79ca9'], spark: '#f8d59e', debris: '#818795' }
     };
 
-    const sliders = [
-      ['sceneWidth', 'Scene width', 420, 2200, 20, 1200, 'px'],
-      ['sceneHeight', 'Desktop height', 0, 960, 10, 0, 'px'],
-      ['mobileHeight', 'Mobile height', 0, 600, 10, 0, 'px'],
-      ['density', 'Column spacing', 2.5, 9, .1, 4.5, 'px'],
-      ['rowSpacing', 'Row spacing', 1, 2.2, .05, 1.55, '×'],
-      ['glyphScale', 'ASCII font size', .65, 1.7, .05, 1.05, '×'],
-      ['stationScale', 'Station size', .25, 1.35, .05, 1, '×'],
-      ['fighters', 'Fighters per fleet', 2, 20, 1, 14, ''],
-      ['brightness', 'Scene brightness', .5, 1.8, .05, 1, '×'],
-      ['speed', 'Animation speed', .25, 2, .05, 1, '×'],
-      ['pageWidth', 'Content width', 320, 1200, 20, 840, 'px'],
-      ['pageText', 'Page text size', 13, 23, 1, 17, 'px']
-    ];
-    const fonts = {
-      asciiFont: ['System monospace', 'Consolas', 'Courier New', 'Lucida Console'],
-      pageFont: ['System sans', 'Arial', 'Georgia', 'System monospace']
-    };
-    const storageKey = 'dyslexus-orbit-layout-v2';
-    const defaults = Object.fromEntries(sliders.map(([key, , , , , value]) => [key, value]));
-    Object.assign(defaults, { asciiFont: fonts.asciiFont[0], pageFont: fonts.pageFont[0], palette: 'mono' });
-    const settings = { ...defaults };
-    try {
-      const saved = JSON.parse(localStorage.getItem(storageKey)) || {};
-      for (const [key, , min, max] of sliders) {
-        if (typeof saved[key] === 'number' && Number.isFinite(saved[key])) settings[key] = Math.max(min, Math.min(max, saved[key]));
-      }
-      for (const [key, options] of Object.entries(fonts)) {
-        if (options.includes(saved[key])) settings[key] = saved[key];
-      }
-      if (Object.hasOwn(SCHEMES, saved.palette)) settings.palette = saved.palette;
-    } catch { /* The controls still work when storage is disabled. */ }
-
-    function saveSettings() {
-      try { localStorage.setItem(storageKey, JSON.stringify(settings)); }
-      catch { /* Settings remain active for this visit. */ }
-    }
-
-    function applyPageSettings() {
-      const style = document.documentElement.style;
-      style.setProperty('--scene-width', settings.sceneWidth + 'px');
-      style.setProperty('--scene-height', settings.sceneHeight ? Math.max(180, settings.sceneHeight) + 'px' : 'clamp(320px, 38vw, 460px)');
-      style.setProperty('--mobile-height', settings.mobileHeight ? Math.max(140, settings.mobileHeight) + 'px' : 'auto');
-      style.setProperty('--scene-brightness', settings.brightness);
-      style.setProperty('--content-width', settings.pageWidth + 'px');
-      style.setProperty('--page-text', settings.pageText + 'px');
-      const family = { 'System sans': 'system-ui, sans-serif', 'System monospace': 'monospace', Arial: 'Arial, sans-serif', Georgia: 'Georgia, serif' };
-      style.setProperty('--page-font', family[settings.pageFont]);
-    }
+    const BATTLE_SPEED = .32;
 
     class Battle {
       constructor(canvas) {
         this.canvas = canvas;
         this.ctx = canvas.getContext('2d', { alpha: false });
-        this.mode = settings.palette;
+        this.mode = 'color';
         this.paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
         this.lastFrame = 0;
         this.elapsed = 0;
@@ -226,13 +156,13 @@
         this.canvas.width = Math.round(this.width * this.dpr);
         this.canvas.height = Math.round(this.height * this.dpr);
         this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-        const cellWidth = settings.density + (this.width < 600 ? .6 : 0);
+        const cellWidth = this.width < 600 ? 5.1 : 4.5;
         const cols = Math.max(62, Math.round(this.width / cellWidth));
         const oldCols = this.cols;
         const oldRows = this.rows;
         this.cols = cols;
         this.cw = this.width / this.cols;
-        this.ch = this.cw * settings.rowSpacing;
+        this.ch = this.cw * 1.55;
         this.rows = Math.max(1, Math.floor(this.height / this.ch));
         this.small = this.width < 600;
         if ((oldCols !== this.cols || oldRows !== this.rows) && this.ships) this.reset();
@@ -263,24 +193,25 @@
             this.spawn(team, 'escort', 1);
             this.spawn(team, 'escort', 2);
           }
-          const count = Math.min(settings.fighters, this.small ? 9 : 20);
+          const count = this.small ? 9 : 14;
           for (let i = 0; i < count; i++) {
             // Reserve up to three wings for an opening scramble from the surface.
             if (team === 1 && i < 9) {
               this.reinforcements.push({
                 team, kind: 'fighter', slot: i,
-                delay: .45 + Math.floor(i / 3) * 2.8 + (i % 3) * .32
+                delay: .22 + Math.floor(i / 3) * 1.85 + (i % 3) * .23
               });
             } else {
               const fighter = this.spawn(team, 'fighter', i);
               fighter.age = 3;
               fighter.x = this.cols * (team ? .76 : .24) + (i % 3 - 1) * 4;
-              fighter.y = this.rows * (.25 + Math.floor(i / 3) * .095) + i % 3;
+              const wing = Math.floor((team ? i - 9 : i) / 3);
+              fighter.y = this.rows * ((team ? .19 : .25) + wing * .095) + i % 3;
             }
           }
         }
         // A brief opening volley makes both palettes easy to compare immediately.
-        this.ships.filter(s => s.kind === 'capital').forEach(s => { s.cooldown = .25; });
+        this.ships.filter(s => s.kind === 'capital').forEach(s => { s.cooldown = .2 + s.team * .38; });
         this.draw();
       }
 
@@ -292,25 +223,25 @@
         return { x, y, radius, radiusX, padX: x - radiusX * .60, padY: y - radius * .62 };
       }
 
-      spawn(team, kind, slot, fromPlanet = false) {
+      spawn(team, kind, slot, fromPlanet = false, arriving = false) {
         const side = team ? 1 : -1;
         let art, x, y, hp;
         if (kind === 'capital') {
           art = (this.small ? MOBILE_CRUISERS : CRUISERS)[team];
           x = this.cols * (team ? .84 : .34);
-          y = this.rows * (team ? .43 : .72);
-          hp = 155;
+          y = this.rows * (team ? .37 : .65);
+          hp = 200;
         } else if (kind === 'escort') {
           art = ESCORTS[team];
           x = this.cols * (team ? (slot === 2 ? .91 : slot ? .82 : .75) : (slot === 2 ? .13 : slot ? .42 : .22));
           y = this.rows * (team ? (slot === 2 ? .40 : slot ? .32 : .24) : (slot === 2 ? .64 : slot ? .87 : .43));
-          hp = 50;
+          hp = 66;
         } else {
           art = FIGHTERS[team];
           const carrier = this.ships.find(s => s.team === team && s.kind === 'capital');
           x = carrier ? carrier.x + (team ? -1 : 1) * 5 : this.cols * (team ? .85 : .15);
           y = carrier ? carrier.y + 2 : this.rows * .5;
-          hp = 16;
+          hp = 20;
         }
         if (fromPlanet) {
           const planet = this.launchPlanet();
@@ -330,11 +261,38 @@
           flash: 0, lastHit: -10, side, turn: -side,
           heading: team ? Math.PI : 0, vx: 0, vy: 0, target: null, breakUntil: 0,
           age: 0,
+          speed: 0,
+          role: kind === 'fighter' && !team && Math.floor(slot / 3) % 2 ? 'strike' : 'screen',
+          arriving: arriving && !fromPlanet,
           ascent: fromPlanet ? [] : null
         };
-        if (fromPlanet) ship.turn = -1;
+        if (ship.arriving) {
+          ship.x = team ? this.cols + width : -width;
+          if (kind === 'fighter') ship.y = this.rows * (.30 + (slot % 5) * .075);
+        }
         this.ships.push(ship);
         return ship;
+      }
+
+      planetEntry(x, y, endX, endY, padding = 0) {
+        const planet = this.launchPlanet();
+        return this.ellipseEntry(x, y, endX, endY, planet.x, planet.y,
+          planet.radiusX + padding, planet.radius + padding * this.cw / this.ch);
+      }
+
+      ellipseEntry(x, y, endX, endY, cx, cy, rx, ry) {
+        const ox = (x - cx) / rx;
+        const oy = (y - cy) / ry;
+        const dx = (endX - x) / rx;
+        const dy = (endY - y) / ry;
+        const a = dx * dx + dy * dy;
+        const b = ox * dx + oy * dy;
+        const c = ox * ox + oy * oy - 1;
+        if (c <= 0) return 0;
+        const discriminant = b * b - a * c;
+        if (!a || discriminant < 0) return Infinity;
+        const entry = (-b - Math.sqrt(discriminant)) / a;
+        return entry >= 0 && entry <= 1 ? entry : Infinity;
       }
 
       targetFor(ship, forwardOnly = false) {
@@ -342,13 +300,19 @@
         let best = null;
         let bestScore = Infinity;
         for (const target of this.ships) {
-          if (target.team === ship.team || target.ascent) continue;
+          if (target.team === ship.team || target.ascent || target.arriving) continue;
           const dx = target.x - ship.x;
           const dy = (target.y - ship.y) * this.ch / this.cw;
           if (forwardOnly && dx * direction < -target.width / 2) continue;
+          if (forwardOnly && this.planetEntry(ship.x, ship.y, target.x, target.y) !== Infinity) continue;
           const distance = Math.hypot(dx, dy);
-          const priority = ship.kind === 'capital' && target.kind === 'fighter' ? 1.7 : 1;
-          const score = distance * priority;
+          // Cruisers trade fire, strike wings pick out larger hulls, and screens engage fighters.
+          const favorHeavy = ship.kind === 'capital' || ship.role === 'strike';
+          const targetHeavy = target.kind !== 'fighter';
+          const priority = favorHeavy === targetHeavy ? .72 : 1.35;
+          const relativeAngle = Math.atan2(dy, dx) - ship.heading;
+          const turnCost = ship.kind === 'fighter' ? (1 - Math.cos(relativeAngle)) * this.cols * .07 : 0;
+          const score = distance * priority + turnCost;
           if (score < bestScore) {
             bestScore = score;
             best = target;
@@ -360,10 +324,11 @@
       fire(ship, target) {
         const heavy = ship.kind === 'capital';
         const ratio = this.ch / this.cw;
-        const speed = this.cols * (heavy ? .74 : .96);
-        const direction = heavy || ship.kind === 'escort' ? -ship.side : ship.turn;
-        const x = ship.x + direction * ship.width * .39;
-        const y = ship.y;
+        const speed = this.cols * (heavy ? .64 : .86);
+        const isFighter = ship.kind === 'fighter';
+        const nose = ship.width * .39;
+        const x = ship.x + (isFighter ? Math.cos(ship.heading) : -ship.side) * nose;
+        const y = ship.y + (isFighter ? Math.sin(ship.heading) * nose / ratio : 0);
         let tx = target.x;
         let ty = target.y;
         // Project the target along its current velocity while the bolt is in flight.
@@ -376,11 +341,21 @@
         const dy = (ty - y) * ratio;
         const distance = Math.hypot(dx, dy);
         if (distance < 1 || distance > this.cols * (ship.kind === 'fighter' ? .19 : .82)) return;
-        if (ship.kind === 'fighter' && (dx * Math.cos(ship.heading) + dy * Math.sin(ship.heading)) / distance < .72) return;
-        this.shots.push({ x, y, vx: dx / distance * speed, vy: dy / distance * speed / ratio,
-          age: 0, team: ship.team, heavy, damage: heavy ? 23 : ship.kind === 'escort' ? 9 : 4 });
+        if (isFighter && (dx * Math.cos(ship.heading) + dy * Math.sin(ship.heading)) / distance < .82) return;
+        if (this.planetEntry(x, y, tx, ty) !== Infinity) return;
+        const vx = dx / distance * speed;
+        const vy = dy / distance * speed / ratio;
+        const offsets = heavy ? [-1, 1] : [0];
+        for (const offset of offsets) {
+          this.shots.push({
+            x: x - offset * dy / distance,
+            y: y + offset * dx / distance / ratio,
+            vx, vy, age: 0, team: ship.team, heavy,
+            damage: heavy ? 12 : ship.kind === 'escort' ? 9 : 4
+          });
+        }
         ship.cooldown = heavy ? 1.55 + this.random() * .65 : ship.kind === 'escort' ? 1.1 + this.random() * .7 : .36 + this.random() * .32;
-        ship.flash = .1;
+        ship.flash = heavy ? .14 : .085;
       }
 
       moveFighter(ship, dt) {
@@ -416,18 +391,54 @@
         }
         desired = Math.atan2(Math.sin(desired) + avoidY * .75, Math.cos(desired) + avoidX * .75);
 
-        // Turn away from the screen edge and the planet before either cuts off the route.
+        // Steer around the limb of the planet before reaching it.
         const planet = this.launchPlanet();
-        const nearPlanet = Math.hypot((ship.x - planet.x) / planet.radiusX, (ship.y - planet.y) / planet.radius) < 1.2;
+        const lookAhead = Math.max(12, this.cols * .085);
+        if (this.planetEntry(ship.x, ship.y, ship.x + Math.cos(desired) * lookAhead,
+            ship.y + Math.sin(desired) * lookAhead / ratio, 4) !== Infinity) {
+          const radial = Math.atan2((ship.y - planet.y) * ratio, ship.x - planet.x);
+          const tangent = Math.sin(desired - radial) >= 0 ? 1 : -1;
+          desired = radial + tangent * 1.08;
+        }
         if (ship.x < this.cols * .07 || ship.x > this.cols * .93 ||
-            ship.y < this.rows * .12 || ship.y > this.rows * .89 || nearPlanet) {
+            ship.y < this.rows * .12 || ship.y > this.rows * .89) {
           desired = Math.atan2((this.rows * .42 - ship.y) * ratio, this.cols * .5 - ship.x);
         }
         const delta = Math.atan2(Math.sin(desired - ship.heading), Math.cos(desired - ship.heading));
-        ship.heading += Math.max(-3.2 * dt, Math.min(3.2 * dt, delta));
-        const speed = this.cols * (this.time < ship.breakUntil ? .19 : .125);
-        ship.x = Math.min(this.cols - 4, Math.max(4, ship.x + Math.cos(ship.heading) * speed * dt));
-        ship.y = Math.min(this.rows - 2, Math.max(1, ship.y + Math.sin(ship.heading) * speed * dt / ratio));
+        ship.heading += Math.max(-2.6 * dt, Math.min(2.6 * dt, delta));
+        const commandedSpeed = this.cols * (this.time < ship.breakUntil ? .19 : Math.abs(delta) > .85 ? .09 : .132);
+        ship.speed += (commandedSpeed - ship.speed) * Math.min(1, dt * 3);
+        const x = Math.min(this.cols - 4, Math.max(4, ship.x + Math.cos(ship.heading) * ship.speed * dt));
+        const y = Math.min(this.rows - 2, Math.max(1, ship.y + Math.sin(ship.heading) * ship.speed * dt / ratio));
+        if (this.planetEntry(ship.x, ship.y, x, y, 1.5) === Infinity) {
+          ship.x = x;
+          ship.y = y;
+        } else {
+          // A tight turn at the rim keeps the whole fighter outside the surface.
+          const radial = Math.atan2((ship.y - planet.y) * ratio, ship.x - planet.x);
+          ship.x += Math.cos(radial) * ship.speed * dt;
+          ship.y += Math.sin(radial) * ship.speed * dt / ratio;
+          ship.speed *= .85;
+        }
+      }
+
+      moveFormation(ship, dt) {
+        const flagship = ship.kind === 'escort'
+          ? this.ships.find(ally => ally.team === ship.team && ally.kind === 'capital' && !ally.arriving)
+          : null;
+        let x = this.cols * (ship.team ? .75 : .56);
+        let y = ship.homeY;
+        if (flagship) {
+          x = flagship.x - ship.side * this.cols * ([.095, .042, .06][ship.slot]);
+          y = flagship.y + this.rows * ([-.16, .14, -.25][ship.slot]);
+          if (this.planetEntry(ship.x, ship.y, x, y, ship.width * .5) !== Infinity) {
+            y = flagship.y - this.rows * (.16 + ship.slot * .07);
+          }
+        }
+        const speed = this.cols * (flagship ? .047 : .028);
+        ship.x += Math.max(-speed * dt, Math.min(speed * dt, (x - ship.x) * dt));
+        y = Math.max(this.rows * .11, Math.min(this.rows * .85, y));
+        ship.y += Math.max(-speed * dt / this.ch * this.cw, Math.min(speed * dt / this.ch * this.cw, (y - ship.y) * dt));
       }
 
       advanceShot(shot, dt) {
@@ -435,29 +446,24 @@
         const x = shot.x + shot.vx * dt;
         const y = shot.y + shot.vy * dt;
         let first = null;
-        let earliest = Infinity;
-        // Sweep the trail segment through opposing hulls to catch fast bolts.
+        const surface = this.planetEntry(shot.x, shot.y, x, y);
+        let earliest = surface;
+        // The first solid object along the segment takes the hit.
         for (const target of this.ships) {
-          if (target.team === shot.team || target.ascent) continue;
-          const rx = target.width * .43 + .7;
-          const ry = target.height * .44 + .55;
-          const ox = (shot.x - target.x) / rx;
-          const oy = (shot.y - target.y) / ry;
-          const dx = (x - shot.x) / rx;
-          const dy = (y - shot.y) / ry;
-          const a = dx * dx + dy * dy;
-          const c = ox * ox + oy * oy - 1;
-          const b = ox * dx + oy * dy;
-          const discriminant = b * b - a * c;
-          if (c > 0 && (a === 0 || discriminant < 0)) continue;
-          const hit = c <= 0 ? 0 : (-b - Math.sqrt(discriminant)) / a;
-          if (hit >= 0 && hit <= 1 && hit < earliest) {
+          if (target.team === shot.team || target.ascent || target.arriving) continue;
+          const rx = target.width * .43 + (target.shield > 0 ? 1.2 : .45);
+          const ry = target.height * .44 + (target.shield > 0 ? .8 : .3);
+          const hit = this.ellipseEntry(shot.x, shot.y, x, y, target.x, target.y, rx, ry);
+          if (hit < earliest) {
             first = target;
             earliest = hit;
           }
         }
-        if (first) {
-          this.impact(shot, first, shot.x + (x - shot.x) * earliest, shot.y + (y - shot.y) * earliest);
+        if (earliest !== Infinity) {
+          const hitX = shot.x + (x - shot.x) * earliest;
+          const hitY = shot.y + (y - shot.y) * earliest;
+          if (first) this.impact(shot, first, hitX, hitY);
+          else this.burst(hitX, hitY, shot.team, false);
           return false;
         }
         shot.x = x;
@@ -466,13 +472,13 @@
       }
 
       burst(x, y, team, big) {
-        if (big) this.blasts.push({ x, y, age: 0 });
+        if (big) this.blasts.push({ x, y, age: 0, team });
         const count = big ? 42 : 7;
         for (let i = 0; i < count; i++) {
           const angle = this.random() * Math.PI * 2;
           const speed = (big ? 3 : 1) + this.random() * (big ? 13 : 7);
           this.particles.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed * .65,
-            life: .25 + this.random() * (big ? 2 : .4), age: 0,
+            life: .25 + this.random() * (big ? 1.65 : .26), age: 0,
             glyph: big ? ['*', '+', ':', '/', '\\', '=', '#'][Math.floor(this.random() * 7)] : ['*', '+', '.'][Math.floor(this.random() * 3)], team });
         }
       }
@@ -519,6 +525,9 @@
             ship.ascent.push({ x: ship.x, y: ship.y, time: t });
             while (ship.ascent.length > 48 || t - ship.ascent[0].time > .85) ship.ascent.shift();
             if (progress === 1) ship.ascent = null;
+          } else if (ship.arriving) {
+            ship.x -= ship.side * this.cols * (ship.kind === 'fighter' ? .13 : .085) * dt;
+            if (ship.x > ship.width && ship.x < this.cols - ship.width) ship.arriving = false;
           } else if (ship.kind === 'fighter') {
             if (!ship.target || !this.ships.includes(ship.target) || ship.target.ascent || t >= ship.retargetAt) {
               ship.target = this.targetFor(ship);
@@ -526,12 +535,7 @@
             }
             this.moveFighter(ship, dt);
           } else {
-            const entry = Math.max(0, 1 - ship.age / 3);
-            const advance = ship.kind === 'capital' ? .09 : .055;
-            ship.x = ship.homeX - ship.side * this.cols * advance * Math.min(1, ship.age / 12)
-              + Math.sin(t * .22 + ship.phase) * 2 + ship.side * entry * (this.small ? 3 : 10);
-            ship.y = ship.homeY + Math.sin(t * .32 + ship.phase) * 1.5;
-            ship.x = Math.max(ship.width / 2 + 4, Math.min(this.cols - ship.width / 2 - 4, ship.x));
+            this.moveFormation(ship, dt);
           }
           ship.vx = (ship.x - oldX) / dt;
           ship.vy = (ship.y - oldY) / dt;
@@ -540,7 +544,7 @@
           ship.cooldown -= dt;
         }
         for (const ship of this.ships) {
-          if (ship.ascent || ship.cooldown > 0) continue;
+          if (ship.ascent || ship.arriving || ship.cooldown > 0) continue;
           const target = ship.kind === 'fighter' ? ship.target : this.targetFor(ship, true);
           if (target) this.fire(ship, target);
         }
@@ -550,7 +554,7 @@
           p.vx *= 1 - dt * .7; p.vy *= 1 - dt * .7;
           return p.age < p.life;
         });
-        this.blasts = this.blasts.filter(blast => { blast.age += dt; return blast.age < .72; });
+        this.blasts = this.blasts.filter(blast => { blast.age += dt; return blast.age < .54; });
         this.waves = this.waves.filter(w => { w.age += dt; return w.age < .42; });
         const pending = this.reinforcements;
         this.reinforcements = [];
@@ -558,7 +562,7 @@
           r.delay -= dt;
           if (r.delay <= 0) {
             const fromPlanet = r.team === 1 && r.kind === 'fighter';
-            this.spawn(r.team, r.kind, r.slot, fromPlanet);
+            this.spawn(r.team, r.kind, r.slot, fromPlanet, true);
           } else {
             this.reinforcements.push(r);
           }
@@ -731,7 +735,7 @@
         const a=rotate(1,0,0),b=rotate(0,1,0),c=rotate(0,0,1);
         const depth=new Float32Array(this.cols*this.rows).fill(Infinity);
         const originX=this.cols*.68, originY=this.rows*.29;
-        const scale=Math.min(this.width*.033, this.height*.088) * settings.stationScale;
+        const scale=Math.min(this.width * .027, this.height * .075);
         const ramp=' ..::==++##';
         for(let i=0;i<this.stationPoints.length;i++) {
           const p=this.stationPoints[i];
@@ -803,7 +807,7 @@
         }
         for (const s of this.stars || []) {
           const bright = s.bright && Math.sin(this.time * .5 + s.phase) > -.3;
-          this.put(s.x, s.y, s.glyph, bright ? '#8997a5' : '#414b55');
+          this.put(s.x, s.y, s.glyph, bright ? '#a4aec2' : '#414b55');
           if (s.glyph === '+' && bright) {
             this.put(s.x - 1, s.y, '-', '#58636f');
             this.put(s.x + 1, s.y, '-', '#58636f');
@@ -826,8 +830,10 @@
             if (char === ' ') continue;
             const hash = ((x * 17 + y * 31 + ship.slot * 19) % 97) / 97;
             if (ship.hp < ship.maxHP * .5 && hash < (1 - ship.hp / ship.maxHP) * .13) char = ':';
-            const trim = '[]#oO'.includes(char);
-            this.put(x0 + x, y0 + y, char, trim ? palette.trim[ship.team] : palette.hull[ship.team]);
+            const cockpit = 'oO'.includes(char);
+            const trim = '[]#'.includes(char);
+            const color = cockpit ? palette.engine[ship.team] : trim ? palette.trim[ship.team] : palette.hull[ship.team];
+            this.put(x0 + x, y0 + y, char, color);
           }
         }
         const direction = flip ? 1 : -1;
@@ -847,8 +853,7 @@
             i === 0 ? '=' : flicker ? '~' : '-', i < 2 ? palette.engine[ship.team] : palette.debris);
         }
         if (ship.flash > 0) {
-          this.put(ship.x + (ship.team ? -1 : 1) * ship.width * .4,
-            ship.y, '+', palette.shot[ship.team]);
+          this.put(ship.x - direction * ship.width * .45, ship.y, '+', palette.shot[ship.team]);
         }
       }
 
@@ -869,10 +874,13 @@
         for (const ship of this.ships || []) this.drawShip(ship, palette);
         for (const shot of this.shots || []) {
           const dx = shot.vx, dy = shot.vy;
-          const mag = Math.hypot(dx, dy) || 1;
+          const mag = Math.hypot(dx, dy * this.ch / this.cw) || 1;
           const glyph = Math.abs(dy) < Math.abs(dx) * .38 ? '-' : Math.abs(dx) < Math.abs(dy) * .5 ? '|' : dx * dy > 0 ? '\\' : '/';
-          for (let i = 0; i < (shot.heavy ? 10 : 4); i++) {
-            this.put(shot.x - dx / mag * i, shot.y - dy / mag * i, i === 0 && shot.heavy ? '=' : glyph, palette.shot[shot.team]);
+          // Keep the tail at or ahead of the point where the bolt was fired.
+          const length = Math.min(shot.heavy ? 12 : 5, mag * shot.age);
+          for (let i = Math.floor(length); i >= 0; i--) {
+            const color = i === 0 ? '#f5f7ef' : i < length * .73 ? palette.shot[shot.team] : palette.hull[shot.team];
+            this.put(shot.x - dx / mag * i, shot.y - dy / mag * i, glyph, color);
           }
         }
         for (const wave of this.waves || []) {
@@ -884,8 +892,8 @@
           }
         }
         for (const blast of this.blasts || []) {
-          const radius = 1 + blast.age * 20;
-          const color = blast.age < .25 ? palette.spark : palette.debris;
+          const radius = 1 + blast.age * 22;
+          const color = blast.age < .18 ? palette.spark : blast.age < .36 ? palette.engine[blast.team] : palette.debris;
           for (let a = 0; a < Math.PI * 2; a += .32) {
             this.put(blast.x + Math.cos(a) * radius, blast.y + Math.sin(a) * radius * .6,
               blast.age < .22 ? '*' : '.', color);
@@ -895,7 +903,7 @@
         for (const p of this.particles || []) this.put(p.x, p.y, p.glyph, p.age < .15 ? palette.spark : palette.debris);
         ctx.fillStyle = '#101214';
         ctx.fillRect(0, 0, this.width, this.height);
-        ctx.font = `${this.cw * 1.6 * settings.glyphScale}px ${settings.asciiFont === "System monospace" ? "ui-monospace" : `"${settings.asciiFont}"`}, monospace`;
+        ctx.font = `${this.cw * 1.68}px ui-monospace, monospace`;
         ctx.textBaseline = 'top';
         // Group color changes, with explicit cell positions for font fallbacks.
         for (let y = 0; y < this.rows; y++) {
@@ -919,10 +927,10 @@
         this.lastFrame = now;
         if (!this.paused && !document.hidden) {
           this.elapsed += elapsed;
-          if (this.elapsed >= .05) {
+          if (this.elapsed >= 1 / 30) {
             const dt = this.elapsed;
             this.elapsed = 0;
-            this.update(dt * settings.speed);
+            this.update(dt * BATTLE_SPEED);
             this.draw();
           }
         }
@@ -930,7 +938,6 @@
       }
     }
 
-    applyPageSettings();
     const battle = new Battle(document.getElementById('battle'));
     const pause = document.getElementById('pause');
     function syncPause() {
@@ -941,80 +948,11 @@
     pause.addEventListener('click', () => { battle.paused = !battle.paused; syncPause(); });
     document.getElementById('replay').addEventListener('click', () => { battle.reset(); battle.elapsed = 0; });
     const paletteButtons = [...document.querySelectorAll('[data-palette]')];
-    function applyPalette() {
-      battle.mode = settings.palette;
-      paletteButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.palette === battle.mode)));
-    }
-    applyPalette();
     paletteButtons.forEach(button => button.addEventListener('click', () => {
-      settings.palette = button.dataset.palette;
-      applyPalette();
+      battle.mode = button.dataset.palette;
+      paletteButtons.forEach(option => option.setAttribute('aria-pressed', String(option === button)));
       battle.draw();
-      saveSettings();
     }));
-
-    const refreshControls = [];
-    let pendingSettingsFrame = 0;
-    function refreshSettings() {
-      applyPageSettings();
-      if (!pendingSettingsFrame) pendingSettingsFrame = requestAnimationFrame(() => {
-        pendingSettingsFrame = 0;
-        battle.resize();
-      });
-    }
-    function addControl(group, name, input) {
-      const label = document.createElement('label');
-      label.append(name, input);
-      document.getElementById(group + '-settings').append(label);
-      return label;
-    }
-    for (const [key, name, min, max, step, , unit] of sliders) {
-      const input = document.createElement('input');
-      input.type = 'range';
-      input.min = min;
-      input.max = max;
-      input.step = step;
-      const label = addControl(key.startsWith('page') ? 'type' : 'scene', name, input);
-      const output = document.createElement('output');
-      output.setAttribute('aria-hidden', 'true');
-      label.insertBefore(output, input);
-      input.setAttribute('aria-label', name);
-      const sync = () => {
-        input.value = settings[key];
-        output.value = settings[key] === 0 ? 'Auto' : settings[key] + unit;
-        input.setAttribute('aria-valuetext', output.value);
-      };
-      refreshControls.push(sync);
-      sync();
-      input.addEventListener('input', () => {
-        settings[key] = input.valueAsNumber;
-        if (key === 'fighters') battle.reset();
-        sync();
-        refreshSettings();
-        saveSettings();
-      });
-    }
-    for (const [key, options] of Object.entries(fonts)) {
-      const input = document.createElement('select');
-      for (const option of options) input.add(new Option(option, option));
-      addControl(key === 'asciiFont' ? 'scene' : 'type', key === 'asciiFont' ? 'ASCII font' : 'Page font', input);
-      const sync = () => { input.value = settings[key]; };
-      refreshControls.push(sync);
-      sync();
-      input.addEventListener('change', () => {
-        settings[key] = input.value;
-        refreshSettings();
-        saveSettings();
-      });
-    }
-    document.getElementById('reset-settings').addEventListener('click', () => {
-      Object.assign(settings, defaults);
-      refreshControls.forEach(sync => sync());
-      applyPalette();
-      battle.reset();
-      refreshSettings();
-      saveSettings();
-    });
 
     const tabs = [...document.querySelectorAll('[role="tab"]')];
     function selectTab(id, updateURL) {
