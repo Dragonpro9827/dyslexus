@@ -90,9 +90,69 @@
       .file-browser { grid-template-columns: 1fr; }
       .file-tree { border-right: 0; border-bottom: 1px solid var(--line); max-height: 170px; }
     }
+    :root { --content-width: 720px; --accent: #a5bfe3; --scene-intensity: .88; }
+    body[data-width="compact"] { --content-width: 570px; }
+    body[data-width="wide"] { --content-width: 900px; }
+    .scene { position: fixed; inset: 0; width: auto; margin: 0; transform: none; pointer-events: none; opacity: var(--scene-intensity); }
+    .scene canvas { width: 100%; height: 100%; aspect-ratio: auto; }
+    .scene::after { position: absolute; inset: 0; content: ''; }
+    body[data-background="full"] .scene::after {
+      background: linear-gradient(90deg, #101214ef 4%, #101214e0 35%, #101214ab 53%, transparent 76%);
+    }
+    body[data-background="fade"] .scene { position: absolute; height: clamp(350px, 67vh, 550px); }
+    body[data-background="fade"] .scene::after {
+      background: radial-gradient(ellipse at 38% 55%, #101214dd, #10121466 45%, transparent 77%),
+        linear-gradient(180deg, transparent 40%, #101214aa 80%, #101214);
+    }
+    body[data-background="edges"] .scene::after {
+      background: linear-gradient(90deg, transparent 2%, #10121444 12%, #101214 calc(50% - min(42vw, var(--content-width) / 2)),
+        #101214 calc(50% + min(42vw, var(--content-width) / 2)), #10121444 88%, transparent 98%);
+    }
+    .page { position: relative; z-index: 1; width: min(var(--content-width), calc(100% - 48px)); margin: 0 auto; padding: 80px 0 32px; }
+    body[data-background="full"] .page { margin-left: max(24px, calc((100% - 1180px) / 2)); }
+    body[data-background="fade"] .page { padding-top: clamp(120px, 23vh, 210px); }
+    h1 { font-size: clamp(2.1rem, 5vw, 3.2rem); line-height: 1; letter-spacing: -.055em; }
+    .identity { color: #b0b9c3; margin: .55rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .controls { padding: .5rem 0 .25rem; }
+    .tabs { gap: .1rem 1.4rem; border-color: #9daac044; }
+    .tabs button { max-width: 100%; white-space: normal; text-align: left; }
+    .tabs button[aria-selected="true"] { border-color: var(--accent); }
+    .content > h2 { font-size: 1.26rem; }
+    .content .section-intro { margin: 0 0 1.15rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .entry-list[data-layout="cards"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+    .entry-list[data-layout="cards"] .published-entry { padding: .85rem; border: 1px solid #71819754; border-radius: 6px; background: #10161de8; }
+    .entry-list[data-layout="cards"] .published-entry[open] { grid-column: 1 / -1; }
+    .published-entry.is-featured { border-left: 2px solid var(--accent); padding-left: .7rem; }
+    .entry-list[data-layout="cards"] .is-featured { border-left: 2px solid var(--accent); }
+    .entry-label { display: inline-block; margin-left: .5rem; color: var(--accent); font-size: .73rem; }
+    .entry-meta { margin: .4rem 0 .45rem 1.05rem; }
+    .entry-meta .entry-summary { margin: 0; }
+    .entry-tags { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .45rem; color: #abb9c5; font: .78rem/1.35 ui-monospace, monospace; }
+    .entry-tags span { padding: .12rem .35rem; background: #232b35; border-radius: 3px; }
+    .entry-image { display: block; width: 100%; max-height: 420px; object-fit: cover; background: #181d23; border-radius: 4px; }
+    .entry-thumb { width: 100%; aspect-ratio: 2.45; object-fit: cover; margin: .35rem 0 .65rem; }
+    .entry-content .entry-image { margin: .35rem 0 1.05rem; }
+    .entry-content h3 { font-size: 1.1rem; margin: 1.3rem 0 .45rem; }
+    .entry-content .entry-link { display: inline-block; margin: .35rem 0 .8rem; color: var(--accent); }
+    .entry-code { overflow: auto; background: #10151b; border: 1px solid #343e4a; padding: .85rem; border-radius: 4px; font: .85rem/1.55 ui-monospace, monospace; }
+    .entry-content[data-template="showcase"] { border-top: 1px solid #ffffff20; padding-top: .9rem; }
+    .entry-content[data-template="code"] .file-browser { margin-top: .2rem; }
+    @media (max-width: 620px) {
+      body[data-background="full"] .scene::after { background: linear-gradient(#101214cc 8%, #101214e6 50%, #10121430 89%); }
+      body[data-background="fade"] .scene::after { background: linear-gradient(transparent, #10121455 35%, #101214 95%); }
+      body[data-background="edges"] .scene::after { background: linear-gradient(90deg, #10121430, #101214 19% 81%, #10121430); }
+      .page { width: calc(100% - 36px); padding-top: 52px; }
+      body[data-background="full"] .page { margin-left: 18px; }
+      .tabs { display: flex; gap: 0 .9rem; justify-content: flex-start; }
+      .entry-list[data-layout="cards"] { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
-<body>
+<body data-background="full">
+    <div class="scene">
+      <canvas id="battle" role="img" aria-label="An animated ASCII star system with a nebula, moons, a ringed world, asteroid traffic, and fighters launching from the blue planet."></canvas>
+    </div>
+
   <div class="page">
     <header>
       <h1>dyslexus</h1>
@@ -101,6 +161,7 @@
         <a href="https://github.com/Dragonpro9827/dyslexus">GitHub</a>
       </nav>
     </header>
+    <p class="identity" id="site-tagline" hidden></p>
     <dialog id="signin" aria-labelledby="signin-title">
       <div class="signin-heading">
         <h2 id="signin-title">Sign in</h2>
@@ -117,9 +178,6 @@
       <button id="guest-out" class="guest-out" type="button" hidden>Sign out of guest mode</button>
     </dialog>
 
-    <div class="scene">
-      <canvas id="battle" role="img" aria-label="An animated ASCII star system with a nebula, moons, a ringed world, asteroid traffic, and fighters launching from the blue planet."></canvas>
-    </div>
 
     <div class="controls">
       <div class="playback">
@@ -137,18 +195,22 @@
       </div>
       <section class="content" id="projects" role="tabpanel" aria-labelledby="tab-projects" tabindex="0">
         <h2>Projects</h2>
+        <p class="section-intro" hidden></p>
         <div class="entry-list" data-section="projects"><p>Nothing published here yet.</p></div>
       </section>
       <section class="content" id="math-1" role="tabpanel" aria-labelledby="tab-math-1" tabindex="0" hidden>
         <h2>Math 1</h2>
+        <p class="section-intro" hidden></p>
         <div class="entry-list" data-section="math-1"><p>Nothing published here yet.</p></div>
       </section>
       <section class="content" id="signals" role="tabpanel" aria-labelledby="tab-signals" tabindex="0" hidden>
         <h2>Signals and Systems</h2>
+        <p class="section-intro" hidden></p>
         <div class="entry-list" data-section="signals"><p>Nothing published here yet.</p></div>
       </section>
       <section class="content" id="programming" role="tabpanel" aria-labelledby="tab-programming" tabindex="0" hidden>
         <h2>Programming</h2>
+        <p class="section-intro" hidden></p>
         <div class="entry-list" data-section="programming"><p>Nothing published here yet.</p></div>
       </section>
     </main>
@@ -1040,6 +1102,10 @@
       pause.setAttribute('aria-label', battle.paused ? 'Play battle' : 'Pause battle');
     }
     syncPause();
+    window.addEventListener('orbit-motion', event => {
+      battle.paused = !event.detail || matchMedia('(prefers-reduced-motion: reduce)').matches;
+      syncPause();
+    });
     pause.addEventListener('click', () => { battle.paused = !battle.paused; syncPause(); });
     document.getElementById('replay').addEventListener('click', () => { battle.reset(); battle.elapsed = 0; });
     const tabs = [...document.querySelectorAll('[role="tab"]')];
@@ -1134,6 +1200,35 @@
 
     const ID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
     const sections = [...document.querySelectorAll('.entry-list')];
+
+    function applyDesign(settings) {
+      if (!settings) return;
+      document.body.dataset.background = settings.background;
+      document.body.dataset.width = settings.width;
+      document.body.style.setProperty('--scene-intensity', settings.intensity / 100);
+      document.body.style.setProperty('--accent', settings.accent);
+      document.title = settings.title;
+      document.querySelector('h1').textContent = settings.title;
+      const tagline = document.getElementById('site-tagline');
+      tagline.textContent = settings.tagline;
+      tagline.hidden = !settings.tagline;
+      window.dispatchEvent(new CustomEvent('orbit-motion', { detail: settings.motion }));
+      for (const section of sections) {
+        const panel = section.closest('[role="tabpanel"]');
+        const options = settings.sections[section.dataset.section];
+        document.getElementById(panel.getAttribute('aria-labelledby')).textContent = options.label;
+        panel.querySelector('h2').textContent = options.heading;
+        const intro = panel.querySelector('.section-intro');
+        intro.textContent = options.intro;
+        intro.hidden = !options.intro;
+        section.dataset.layout = options.layout;
+      }
+    }
+
+    const designRequest = fetch(service + '/api/site', { credentials: 'omit' })
+      .then(async response => response.ok ? (await response.json()).settings : null)
+      .then(settings => { applyDesign(settings); return settings; })
+      .catch(() => null);
 
     function element(tag, text, className) {
       const node = document.createElement(tag);
@@ -1291,11 +1386,64 @@
       return browser;
     }
 
-    function entryRow(item) {
+    function safeURL(value) {
+      try {
+        const url = new URL(value);
+        return url.protocol === 'https:' && !url.username && !url.password ? url.href : '';
+      } catch {
+        return '';
+      }
+    }
+
+    function image(url, alt, className = 'entry-image') {
+      const node = element('img', undefined, className);
+      node.alt = alt || '';
+      node.loading = 'lazy';
+      node.referrerPolicy = 'no-referrer';
+      node.src = url;
+      return node;
+    }
+
+    function appendBlocks(container, blocks) {
+      for (const block of blocks || []) {
+        const url = safeURL(block.url);
+        if (block.type === 'heading' && block.label) container.append(element('h3', block.label));
+        if (block.type === 'text' && block.text) container.append(element('p', block.text, 'entry-body'));
+        if (block.type === 'code' && block.text) {
+          const pre = element('pre', undefined, 'entry-code');
+          pre.tabIndex = 0;
+          pre.append(element('code', block.text));
+          container.append(pre);
+        }
+        if (block.type === 'link' && url) {
+          const link = element('a', block.label || new URL(url).hostname, 'entry-link');
+          link.href = url;
+          link.rel = 'noopener noreferrer';
+          link.target = '_blank';
+          container.append(link);
+        }
+        if (block.type === 'image' && url) container.append(image(url, block.label));
+      }
+    }
+
+    function entryRow(item, layout) {
       const details = element('details', undefined, 'published-entry');
+      details.classList.toggle('is-featured', Boolean(item.featured));
       const summary = element('summary', item.title);
+      if (item.featured) summary.append(element('span', 'Featured', 'entry-label'));
       details.append(summary);
-      if (item.summary) details.append(element('p', item.summary, 'entry-summary'));
+      const cover = safeURL(item.cover);
+      if (cover && layout === 'cards') details.append(image(cover, item.coverAlt, 'entry-thumb'));
+      if (item.summary || item.tags?.length) {
+        const meta = element('div', undefined, 'entry-meta');
+        if (item.summary) meta.append(element('p', item.summary, 'entry-summary'));
+        if (item.tags?.length) {
+          const tags = element('div', undefined, 'entry-tags');
+          tags.append(...item.tags.map(tag => element('span', tag)));
+          meta.append(tags);
+        }
+        details.append(meta);
+      }
       const content = element('div', undefined, 'entry-content');
       details.append(content);
       let loaded = false;
@@ -1306,9 +1454,16 @@
         content.replaceChildren(element('p', 'Loading…'));
         try {
           const entry = await read('/' + item.id);
+          const design = entry.design || {};
+          const files = Array.isArray(entry.files) && entry.files.length ? fileBrowser(entry.files) : null;
           content.replaceChildren();
+          content.dataset.template = design.layout || 'article';
+          if (design.layout === 'code' && files) content.append(files);
+          const primaryImage = safeURL(design.cover);
+          if (primaryImage && layout !== 'cards') content.append(image(primaryImage, design.coverAlt));
           if (entry.body) content.append(element('p', entry.body, 'entry-body'));
-          if (Array.isArray(entry.files) && entry.files.length) content.append(fileBrowser(entry.files));
+          appendBlocks(content, design.blocks);
+          if (files && design.layout !== 'code') content.append(files);
           loaded = true;
         } catch {
           content.replaceChildren(element('p', 'Could not load this entry. Close and reopen it to retry.'));
@@ -1319,10 +1474,22 @@
       return details;
     }
 
-    read('').then(({ entries }) => {
+    function orderEntries(items, sort) {
+      if (sort === 'title') return items.sort((a, b) => a.title.localeCompare(b.title));
+      if (sort === 'recent') return items;
+      return items.sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured))
+        || (a.position ?? 100) - (b.position ?? 100));
+    }
+
+    Promise.all([read(''), designRequest]).then(([{ entries }, settings]) => {
       for (const section of sections) {
-        const items = entries.filter(entry => entry.section === section.dataset.section && ID.test(entry.id));
-        if (items.length) section.replaceChildren(...items.map(entryRow));
+        const id = section.dataset.section;
+        const options = settings?.sections[id];
+        const items = orderEntries(entries.filter(entry => entry.section === id && ID.test(entry.id)), options?.sort);
+        if (!items.length) continue;
+        const rows = items.map(item => entryRow(item, options?.layout));
+        section.replaceChildren(...rows);
+        if (options?.layout === 'open') rows[0].open = true;
       }
     }).catch(() => {
       for (const section of sections) section.replaceChildren(element('p', 'Could not load entries.'));
