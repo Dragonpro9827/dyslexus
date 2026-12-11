@@ -21,7 +21,7 @@
     header a { color: var(--muted); font-size: .875em; text-decoration: none; }
     header a:hover { color: var(--text); }
     .scene { position: relative; width: min(var(--scene-width, 1560px), calc(100vw - 24px)); margin: 12px 0 0 50%; transform: translateX(-50%); }
-    canvas { display: block; width: 100%; height: var(--scene-height, clamp(460px, 44vw, 680px)); filter: brightness(var(--scene-brightness, 1)); }
+    canvas { display: block; width: 100%; height: var(--scene-height, clamp(320px, 38vw, 460px)); filter: brightness(var(--scene-brightness, 1)); }
     .controls { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 2px 0 25px; color: var(--muted); font-size: 13px; }
     .palette { display: inline-flex; gap: 4px; }
     .palette button, .playback button { border: 0; background: transparent; color: var(--muted); padding: 5px 8px; font-size: 13px; }
@@ -137,24 +137,24 @@
     };
 
     const sliders = [
-      ['sceneWidth', 'Scene width', 420, 2200, 20, 1560, 'px'],
+      ['sceneWidth', 'Scene width', 420, 2200, 20, 1200, 'px'],
       ['sceneHeight', 'Desktop height', 0, 960, 10, 0, 'px'],
       ['mobileHeight', 'Mobile height', 0, 600, 10, 0, 'px'],
-      ['density', 'Column spacing', 2.5, 9, .1, 3.6, 'px'],
+      ['density', 'Column spacing', 2.5, 9, .1, 4.5, 'px'],
       ['rowSpacing', 'Row spacing', 1, 2.2, .05, 1.55, '×'],
-      ['glyphScale', 'ASCII font size', .65, 1.7, .05, 1, '×'],
+      ['glyphScale', 'ASCII font size', .65, 1.7, .05, 1.05, '×'],
       ['stationScale', 'Station size', .25, 1.35, .05, 1, '×'],
-      ['fighters', 'Fighters per fleet', 2, 12, 1, 8, ''],
+      ['fighters', 'Fighters per fleet', 2, 20, 1, 14, ''],
       ['brightness', 'Scene brightness', .5, 1.8, .05, 1, '×'],
       ['speed', 'Animation speed', .25, 2, .05, 1, '×'],
-      ['pageWidth', 'Content width', 320, 1200, 20, 760, 'px'],
-      ['pageText', 'Page text size', 13, 23, 1, 16, 'px']
+      ['pageWidth', 'Content width', 320, 1200, 20, 840, 'px'],
+      ['pageText', 'Page text size', 13, 23, 1, 17, 'px']
     ];
     const fonts = {
       asciiFont: ['System monospace', 'Consolas', 'Courier New', 'Lucida Console'],
       pageFont: ['System sans', 'Arial', 'Georgia', 'System monospace']
     };
-    const storageKey = 'dyslexus-orbit-settings';
+    const storageKey = 'dyslexus-orbit-layout-v2';
     const defaults = Object.fromEntries(sliders.map(([key, , , , , value]) => [key, value]));
     Object.assign(defaults, { asciiFont: fonts.asciiFont[0], pageFont: fonts.pageFont[0], palette: 'mono' });
     const settings = { ...defaults };
@@ -177,7 +177,7 @@
     function applyPageSettings() {
       const style = document.documentElement.style;
       style.setProperty('--scene-width', settings.sceneWidth + 'px');
-      style.setProperty('--scene-height', settings.sceneHeight ? Math.max(180, settings.sceneHeight) + 'px' : 'clamp(460px, 44vw, 680px)');
+      style.setProperty('--scene-height', settings.sceneHeight ? Math.max(180, settings.sceneHeight) + 'px' : 'clamp(320px, 38vw, 460px)');
       style.setProperty('--mobile-height', settings.mobileHeight ? Math.max(140, settings.mobileHeight) + 'px' : 'auto');
       style.setProperty('--scene-brightness', settings.brightness);
       style.setProperty('--content-width', settings.pageWidth + 'px');
@@ -235,6 +235,7 @@
         this.shots = [];
         this.particles = [];
         this.waves = [];
+        this.blasts = [];
         this.reinforcements = [];
         this.destroyed = 0;
         this.hits = 0;
@@ -246,8 +247,11 @@
         for (let team = 0; team < 2; team++) {
           this.spawn(team, 'capital', 0);
           this.spawn(team, 'escort', 0);
-          if (!this.small) this.spawn(team, 'escort', 1);
-          const count = Math.min(settings.fighters, this.small ? 5 : 12);
+          if (!this.small) {
+            this.spawn(team, 'escort', 1);
+            this.spawn(team, 'escort', 2);
+          }
+          const count = Math.min(settings.fighters, this.small ? 9 : 20);
           for (let i = 0; i < count; i++) this.spawn(team, 'fighter', i).age = 3;
         }
         // A brief opening volley makes both palettes easy to compare immediately.
@@ -265,8 +269,8 @@
           hp = 155;
         } else if (kind === 'escort') {
           art = this.small ? MOBILE_ESCORT : SMALL_ESCORT;
-          x = this.cols * (team ? (slot ? .82 : .75) : (slot ? .42 : .22));
-          y = this.rows * (slot ? .87 : team ? .24 : .43);
+          x = this.cols * (team ? (slot === 2 ? .91 : slot ? .82 : .75) : (slot === 2 ? .13 : slot ? .42 : .22));
+          y = this.rows * (slot === 2 ? .64 : slot ? .87 : team ? .24 : .43);
           hp = 50;
         } else {
           art = SMALL_FIGHTER;
@@ -323,7 +327,8 @@
       }
 
       burst(x, y, team, big) {
-        const count = big ? 52 : 8;
+        if (big) this.blasts.push({ x, y, age: 0 });
+        const count = big ? 42 : 7;
         for (let i = 0; i < count; i++) {
           const angle = this.random() * Math.PI * 2;
           const speed = (big ? 3 : 1) + this.random() * (big ? 13 : 7);
@@ -404,6 +409,7 @@
           p.vx *= 1 - dt * .7; p.vy *= 1 - dt * .7;
           return p.age < p.life;
         });
+        this.blasts = this.blasts.filter(blast => { blast.age += dt; return blast.age < .72; });
         this.waves = this.waves.filter(w => { w.age += dt; return w.age < .42; });
         const pending = this.reinforcements;
         this.reinforcements = [];
@@ -580,8 +586,8 @@
         const a=rotate(1,0,0),b=rotate(0,1,0),c=rotate(0,0,1);
         const depth=new Float32Array(this.cols*this.rows).fill(Infinity);
         const originX=this.cols*.68, originY=this.rows*.29;
-        const scale=Math.min(this.width*.041, this.height*.10) * settings.stationScale;
-        const ramp=' .,:;=+*#%@';
+        const scale=Math.min(this.width*.033, this.height*.088) * settings.stationScale;
+        const ramp=' ..::==++##';
         for(let i=0;i<this.stationPoints.length;i++) {
           const p=this.stationPoints[i];
           const nz=p[3]*a[2]+p[4]*b[2]+p[5]*c[2];
@@ -631,7 +637,7 @@
           for (let y = Math.max(0, Math.floor(center - this.rows * .12)); y < center + this.rows * .12; y++) {
             const distance = Math.abs(y - center) / (this.rows * .12);
             const n = this.noise(x, y, 191);
-            if (n > .67 + distance * .3) this.put(x, y, n > .96 ? ':' : '.', this.mode === 'color' ? '#44405e' : '#353e47');
+            if (n > .76 + distance * .2) this.put(x, y, n > .96 ? ':' : '.', this.mode === 'color' ? '#44405e' : '#353e47');
           }
         }
         for (const s of this.stars || []) {
@@ -666,6 +672,12 @@
         const direction = flip ? 1 : -1;
         const engineX = ship.x + direction * (ship.width * .5 - (ship.kind === 'capital' ? 1 : 0));
         const exhaust = ship.kind === 'capital' ? 4 : ship.kind === 'fighter' ? 2 : 3;
+        if (ship.kind === 'fighter') {
+          for (let i = 3; i <= 8; i++) {
+            if (i > 5 && (i + ship.slot) % 2) continue;
+            this.put(engineX + direction * i, ship.y, i < 5 ? '-' : '.', palette.debris);
+          }
+        }
         const bands = ship.kind === 'capital' ? [-1, 0, 1] : [0];
         for (const band of bands) for (let i = 0; i < exhaust; i++) {
           const flicker = Math.sin(this.time * 17 + i * 2 + ship.phase) > -.2;
@@ -701,6 +713,15 @@
             const glyph = Math.abs(Math.cos(a)) > .7 ? (Math.cos(a) > 0 ? ')' : '(') : Math.sin(a) > 0 ? '.' : '\'';
             this.put(wave.x + Math.cos(a) * rx, wave.y + Math.sin(a) * ry, glyph, palette.shield[wave.team]);
           }
+        }
+        for (const blast of this.blasts || []) {
+          const radius = 1 + blast.age * 20;
+          const color = blast.age < .25 ? palette.spark : palette.debris;
+          for (let a = 0; a < Math.PI * 2; a += .32) {
+            this.put(blast.x + Math.cos(a) * radius, blast.y + Math.sin(a) * radius * .6,
+              blast.age < .22 ? '*' : '.', color);
+          }
+          if (blast.age < .14) this.put(blast.x, blast.y, '#', palette.spark);
         }
         for (const p of this.particles || []) this.put(p.x, p.y, p.glyph, p.age < .15 ? palette.spark : palette.debris);
         ctx.fillStyle = '#101214';
