@@ -7,6 +7,7 @@
   <meta name="theme-color" content="#101214">
   <meta name="description" content="dyslexus — projects and class notes.">
   <title>dyslexus</title>
+  <meta name="orbit-service" content="">
   <style>
     :root { color-scheme: dark; --bg: #101214; --text: #dce0e4; --muted: #8d959e; --line: #2a2e33; }
     * { box-sizing: border-box; }
@@ -23,11 +24,8 @@
     .scene { position: relative; width: min(1200px, calc(100vw - 24px)); margin: 12px 0 0 50%; transform: translateX(-50%); }
     canvas { display: block; width: 100%; height: clamp(320px, 38vw, 460px); }
     .controls { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 2px 0 25px; color: var(--muted); font-size: 13px; }
-    .palette { display: inline-flex; gap: 4px; }
-    .palette button, .playback button { border: 0; background: transparent; color: var(--muted); padding: 5px 8px; font-size: 13px; }
-    .palette button:first-child { margin-left: -8px; }
-    .palette button[aria-pressed="true"] { color: var(--text); text-decoration: underline; text-underline-offset: 6px; text-decoration-color: #69747f; }
-    .palette button:hover, .playback button:hover { color: #fff; }
+    .playback button { border: 0; background: transparent; color: var(--muted); padding: 5px 8px; font-size: 13px; }
+    .playback button:hover { color: #fff; }
     .playback { display: flex; gap: 6px; }
     .playback button:last-child { padding-right: 0; }
     .tabs { display: flex; flex-wrap: wrap; gap: 28px; border-bottom: 1px solid var(--line); }
@@ -50,24 +48,54 @@
       .tabs { display: grid; grid-template-columns: 1fr 1fr; }
       .tabs button { text-align: left; width: fit-content; }
     }
+    .header-links { display: flex; gap: 16px; }
+    #admin-setup { margin: 8px 0 0; color: var(--muted); font-size: .85rem; text-align: right; }
+    .controls { justify-content: flex-end; }
+    .published-entry { border-bottom: 1px solid var(--line); padding: 10px 0; }
+    .published-entry > summary { cursor: pointer; color: var(--text); overflow-wrap: anywhere; }
+    .content .entry-summary { margin: 4px 0 0 17px; }
+    .entry-content { padding: .5rem 0 0; }
+    .content .entry-body { color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: .85rem; }
+    .file-browser { display: grid; grid-template-columns: minmax(0, 180px) minmax(0, 1fr); margin: 12px 0; border: 1px solid var(--line); background: #12171b; }
+    .file-tree { border-right: 1px solid var(--line); padding: 8px; overflow: auto; max-height: 480px; }
+    .file-tree ul { margin: 0; padding: 0; list-style: none; }
+    .file-tree ul ul { padding-left: 12px; }
+    .file-tree summary, .file-tree button { cursor: pointer; color: #aab9c5; padding: 3px 5px; font: 13px/1.5 ui-monospace, monospace; overflow-wrap: anywhere; }
+    .file-tree button { width: 100%; text-align: left; border: 0; background: transparent; }
+    .file-tree button[aria-pressed=true] { color: #e6f4ff; background: #23333f; }
+    .file-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--line); font-size: 13px; }
+    .file-path { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; font-family: ui-monospace, monospace; }
+    .file-bar small { color: var(--muted); }
+    .file-bar button { padding: 2px 6px; border: 1px solid var(--line); background: transparent; }
+    .file-viewer pre { margin: 0; max-height: 480px; padding: 12px; overflow: auto; font: 14px/1.55 ui-monospace, monospace; tab-size: 4; }
+    .file-viewer code { font: inherit; }
+    .syntax-keyword { color: #dfabf6; }
+    .syntax-string { color: #a6d8ad; }
+    .syntax-number { color: #ffc18c; }
+    .syntax-comment { color: #a0a9b2; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    @media (max-width: 600px) {
+      .file-browser { grid-template-columns: 1fr; }
+      .file-tree { border-right: 0; border-bottom: 1px solid var(--line); max-height: 170px; }
+    }
   </style>
 </head>
 <body>
   <div class="page">
     <header>
       <h1>dyslexus</h1>
-      <a href="https://github.com/Dragonpro9827/dyslexus">GitHub</a>
+      <nav class="header-links" aria-label="Site links">
+        <a id="admin-link" href="#admin-setup" aria-controls="admin-setup">Admin</a>
+        <a href="https://github.com/Dragonpro9827/dyslexus">GitHub</a>
+      </nav>
     </header>
+    <p id="admin-setup" hidden>Connect the admin service using the setup guide to enable GitHub sign-in.</p>
 
     <div class="scene">
       <canvas id="battle" role="img" aria-label="An animated ASCII space battle. Cruisers advance from the upper left. Fighter wings launch from the planet in the lower right, intercept the fleet and then break away."></canvas>
     </div>
 
     <div class="controls">
-      <div class="palette" role="group" aria-label="Battle colors">
-        <button type="button" data-palette="mono" aria-pressed="false">Monochrome</button>
-        <button type="button" data-palette="color" aria-pressed="true">Color</button>
-      </div>
       <div class="playback">
         <button type="button" id="pause" aria-label="Pause battle">Pause</button>
         <button type="button" id="replay" aria-label="Replay battle from the beginning">Replay</button>
@@ -82,16 +110,20 @@
         <button type="button" role="tab" id="tab-programming" aria-controls="programming" aria-selected="false" tabindex="-1">Programming</button>
       </div>
       <section class="content" id="projects" role="tabpanel" aria-labelledby="tab-projects" tabindex="0">
-        <h2>Projects</h2><p>Nothing published here yet.</p>
+        <h2>Projects</h2>
+        <div class="entry-list" data-section="projects"><p>Nothing published here yet.</p></div>
       </section>
       <section class="content" id="math-1" role="tabpanel" aria-labelledby="tab-math-1" tabindex="0" hidden>
-        <h2>Math 1</h2><p>Nothing published here yet.</p>
+        <h2>Math 1</h2>
+        <div class="entry-list" data-section="math-1"><p>Nothing published here yet.</p></div>
       </section>
       <section class="content" id="signals" role="tabpanel" aria-labelledby="tab-signals" tabindex="0" hidden>
-        <h2>Signals and Systems</h2><p>Nothing published here yet.</p>
+        <h2>Signals and Systems</h2>
+        <div class="entry-list" data-section="signals"><p>Nothing published here yet.</p></div>
       </section>
       <section class="content" id="programming" role="tabpanel" aria-labelledby="tab-programming" tabindex="0" hidden>
-        <h2>Programming</h2><p>Nothing published here yet.</p>
+        <h2>Programming</h2>
+        <div class="entry-list" data-section="programming"><p>Nothing published here yet.</p></div>
       </section>
     </main>
     <noscript><p>Enable JavaScript to animate the battle and switch sections.</p></noscript>
@@ -120,10 +152,7 @@
       [' [=] ', '--o->', ' [=] ']
     ];
     const MIRROR = { '/': '\\', '\\': '/', '[': ']', ']': '[', '<': '>', '>': '<', '(': ')', ')': '(' };
-    const SCHEMES = {
-      mono: { hull: ['#b2b7bd', '#90979f'], trim: ['#e1e4e6', '#c4cbd0'], engine: ['#9eaebc', '#9eaebc'], shot: ['#c7d8e6', '#d2c5b6'], shield: ['#8ca8ba', '#9c9eac'], spark: '#e3d6b7', debris: '#7c838c' },
-      color: { hull: ['#82c4d6', '#d2a29b'], trim: ['#b7e9ef', '#f0d0ad'], engine: ['#69d3e2', '#de9c67'], shot: ['#91f1c8', '#ff887d'], shield: ['#9baceb', '#d79ca9'], spark: '#f8d59e', debris: '#818795' }
-    };
+    const PALETTE = { hull: ['#82c4d6', '#d2a29b'], trim: ['#b7e9ef', '#f0d0ad'], engine: ['#69d3e2', '#de9c67'], shot: ['#91f1c8', '#ff887d'], shield: ['#9baceb', '#d79ca9'], spark: '#f8d59e', debris: '#818795' };
 
     const ENCOUNTER_LENGTH = 49;
     const WINGS = [
@@ -153,7 +182,6 @@
       constructor(canvas) {
         this.canvas = canvas;
         this.ctx = canvas.getContext('2d', { alpha: false });
-        this.mode = 'color';
         this.paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
         this.lastFrame = 0;
         this.elapsed = 0;
@@ -504,10 +532,8 @@
       planet(cx, cy, radius, ringed, foreground = false) {
         const ratio = this.ch / this.cw;
         const rx = radius * ratio;
-        const color = this.mode === 'color';
-        const shades = color
-          ? (foreground ? ['#313a45', '#475464', '#627085', '#8a97aa'] : ['#343b50', '#53586e', '#78788d', '#a6a0ad'])
-          : ['#2c333b', '#424b55', '#626d78', '#929ca5'];
+        const shades = foreground ? ['#313a45', '#475464', '#627085', '#8a97aa']
+          : ['#343b50', '#53586e', '#78788d', '#a6a0ad'];
         const ring = front => {
           const angle = -.31;
           for (let layer = 0; layer < 3; layer++) {
@@ -517,7 +543,7 @@
               const x = Math.cos(t) * major, y = Math.sin(t) * minor;
               const xx = cx + x * Math.cos(angle) - y * Math.sin(angle);
               const yy = cy + (x * Math.sin(angle) + y * Math.cos(angle)) / ratio;
-              this.put(xx, yy, layer === 1 ? '=' : '.', front ? (color ? '#b7a39a' : '#9da4ab') : '#46515c');
+              this.put(xx, yy, layer === 1 ? '=' : '.', front ? '#b7a39a' : '#46515c');
             }
           }
         };
@@ -630,17 +656,11 @@
         tube([-2.2,.1,.8],[-2.2,.82,.8],.025,1,10);
         dish([-2.2,.84,.8],.23);
         this.stationPoints=points;
-        const materials={
-          mono:[[204,210,212],[130,148,160],[150,153,155],[223,211,172]],
-          color:[[213,210,185],[125,151,170],[174,138,84],[236,182,112]]
-        };
-        this.stationColors={};
-        for(const [mode,bases] of Object.entries(materials)) {
-          this.stationColors[mode]=bases.map(base=>Array.from({length:16},(_,i)=>{
-            const intensity=.5+i/15*.5;
-            return '#'+base.map(v=>Math.round(v*intensity).toString(16).padStart(2,'0')).join('');
-          }));
-        }
+        const materials = [[213,210,185],[125,151,170],[174,138,84],[236,182,112]];
+        this.stationColors = materials.map(base => Array.from({ length: 16 }, (_, index) => {
+          const intensity = .5 + index / 15 * .5;
+          return '#' + base.map(value => Math.round(value * intensity).toString(16).padStart(2, '0')).join('');
+        }));
       }
 
       station() {
@@ -677,15 +697,14 @@
           if(p[6]===3) light=.88;
           const grain=(i%13)/13*.08;
           const glyph=p[7]||ramp[Math.max(1,Math.min(9,Math.floor((light*.83+grain)*9)))];
-          this.put(x,y,glyph,this.stationColors[this.mode][p[6]][Math.min(15,Math.round(light*15))]);
+          this.put(x,y,glyph,this.stationColors[p[6]][Math.min(15,Math.round(light*15))]);
         }
       }
 
       drawLaunchPlanet() {
         const { x, y, radius, radiusX, padX, padY } = this.launchPlanet();
-        const color = this.mode === 'color';
-        const ocean = color ? ['#253043', '#3c5774', '#6087a7', '#9ec0d1'] : ['#303744', '#48525d', '#677480', '#8e9ba8'];
-        const land = color ? ['#344044', '#536359', '#788574', '#a2a791'] : ocean;
+        const ocean = ['#253043', '#3c5774', '#6087a7', '#9ec0d1'];
+        const land = ['#344044', '#536359', '#788574', '#a2a791'];
         for (let row = Math.ceil(y - radius); row <= y + radius; row++) {
           for (let col = Math.ceil(x - radiusX); col <= x + radiusX; col++) {
             const nx = (col - x) / radiusX;
@@ -705,7 +724,7 @@
             this.put(col, row, glyph, shade);
           }
         }
-        const beacon = color ? '#ffd59b' : '#e3e8ec';
+        const beacon = '#ffd59b';
         this.put(padX - 2, padY + 1, '[', beacon);
         this.put(padX - 1, padY + 1, '=', beacon);
         this.put(padX, padY + 1, '=', beacon);
@@ -726,7 +745,7 @@
           for (let y = Math.max(0, Math.floor(center - this.rows * .12)); y < center + this.rows * .12; y++) {
             const distance = Math.abs(y - center) / (this.rows * .12);
             const n = this.noise(x, y, 191);
-            if (n > .81 + distance * .16) this.put(x, y, n > .96 ? ':' : '.', this.mode === 'color' ? '#44405e' : '#353e47');
+            if (n > .81 + distance * .16) this.put(x, y, n > .96 ? ':' : '.', '#44405e');
           }
         }
         for (const s of this.stars || []) {
@@ -805,7 +824,7 @@
       draw() {
         if (!this.ctx || !this.cols) return;
         const ctx = this.ctx;
-        const palette = SCHEMES[this.mode];
+        const palette = PALETTE;
         this.glyphs = new Array(this.cols * this.rows).fill(' ');
         this.colors = new Array(this.cols * this.rows).fill('#353b43');
         this.drawSpace();
@@ -894,13 +913,6 @@
     syncPause();
     pause.addEventListener('click', () => { battle.paused = !battle.paused; syncPause(); });
     document.getElementById('replay').addEventListener('click', () => { battle.reset(); battle.elapsed = 0; });
-    const paletteButtons = [...document.querySelectorAll('[data-palette]')];
-    paletteButtons.forEach(button => button.addEventListener('click', () => {
-      battle.mode = button.dataset.palette;
-      paletteButtons.forEach(option => option.setAttribute('aria-pressed', String(option === button)));
-      battle.draw();
-    }));
-
     const tabs = [...document.querySelectorAll('[role="tab"]')];
     function selectTab(id, updateURL) {
       const current = tabs.find(t => t.getAttribute('aria-controls') === id) || tabs[0];
@@ -934,5 +946,225 @@
     selectTab(location.hash.slice(1), false);
   })();
   </script>
+<script>
+  (() => {
+    'use strict';
+    const admin = document.getElementById('admin-link');
+    const config = document.querySelector('meta[name="orbit-service"]').content.trim();
+    const message = document.getElementById('admin-setup');
+    let service;
+    try {
+      const url = new URL(config);
+      if (url.protocol === 'https:' || (url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname))) service = url.origin;
+    } catch { /* The standalone site can be opened before configuring a service. */ }
+    if (!service) {
+      admin.setAttribute('aria-expanded', 'false');
+      admin.addEventListener('click', event => {
+        event.preventDefault();
+        message.hidden = !message.hidden;
+        admin.setAttribute('aria-expanded', String(!message.hidden));
+      });
+      return;
+    }
+    admin.href = service + '/admin';
+    admin.removeAttribute('aria-controls');
+
+    const ID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+    const sections = [...document.querySelectorAll('.entry-list')];
+
+    function element(tag, text, className) {
+      const node = document.createElement(tag);
+      if (text !== undefined) node.textContent = text;
+      if (className) node.className = className;
+      return node;
+    }
+
+    async function read(path) {
+      const response = await fetch(service + '/api/entries' + path, { credentials: 'omit' });
+      if (!response.ok) throw new Error('Unable to load content.');
+      return response.json();
+    }
+
+    const languageFor = {
+      js: 'JavaScript', mjs: 'JavaScript', cjs: 'JavaScript', ts: 'TypeScript', tsx: 'TypeScript',
+      py: 'Python', c: 'C', h: 'C', cpp: 'C++', cc: 'C++', cxx: 'C++', hpp: 'C++',
+      m: 'MATLAB', java: 'Java', rs: 'Rust', go: 'Go', sh: 'Shell', bash: 'Shell',
+      html: 'HTML', htm: 'HTML', xml: 'XML', css: 'CSS', json: 'JSON', sql: 'SQL',
+      yaml: 'YAML', yml: 'YAML', md: 'Markdown', txt: 'Text'
+    };
+    const words = new Set(('abstract as assert auto await bool boolean break byte case catch char class const continue def default defer del do double elif else enum except export extends extern false False final finally float fn for foreach from func function global goto if impl import in include int interface is lambda let long match mod module mutable namespace new nil None nonlocal not null nullptr of or override package pass private protected pub public raise ref repeat require return select self short signed sizeof static str struct super switch this throw true True try type typedef typeof uint union unsafe unsigned use using var virtual void volatile where while with yield').split(' '));
+
+    function highlight(code, source, language) {
+      if (language === 'Text' || language === 'Markdown') {
+        code.textContent = source;
+        return;
+      }
+      const comments = ['Python', 'Shell', 'YAML'].includes(language) ? '#[^\n]*'
+        : language === 'MATLAB' ? '%[^\n]*'
+        : ['HTML', 'XML'].includes(language) ? '<!--[\\s\\S]*?(?:-->|$)'
+        : language === 'SQL' ? '--[^\n]*|/\\*[\\s\\S]*?(?:\\*/|$)'
+        : language === 'JSON' ? '(?!)'
+        : '//[^\n]*|/\\*[\\s\\S]*?(?:\\*/|$)';
+      const tokens = new RegExp(
+        "(?<comment>" + comments + ")|(?<string>\"(?:\\\\.|[^\"\\\\\n])*\"|'(?:\\\\.|[^'\\\\\n])*'|`(?:\\\\.|[^`\\\\])*`)|(?<number>\\b(?:0x[0-9a-fA-F]+|\\d+(?:\\.\\d+)?)(?:[eE][+-]?\\d+)?\\b)|(?<word>[A-Za-z_$][\\w$]*)",
+        'g'
+      );
+      const fragment = document.createDocumentFragment();
+      let end = 0;
+      for (const match of source.matchAll(tokens)) {
+        const { comment, string, number, word } = match.groups;
+        const type = comment ? 'comment' : string ? 'string' : number ? 'number' : words.has(word) ? 'keyword' : null;
+        if (!type) continue;
+        fragment.append(source.slice(end, match.index), element('span', match[0], 'syntax-' + type));
+        end = match.index + match[0].length;
+      }
+      fragment.append(source.slice(end));
+      code.replaceChildren(fragment);
+    }
+
+    function fileBrowser(files) {
+      const browser = element('div', undefined, 'file-browser');
+      const tree = element('nav', undefined, 'file-tree');
+      tree.setAttribute('aria-label', 'Source files');
+      const viewer = element('div', undefined, 'file-viewer');
+      const bar = element('div', undefined, 'file-bar');
+      const pathLabel = element('span', undefined, 'file-path');
+      const languageLabel = element('small');
+      const copy = element('button', 'Copy');
+      const download = element('button', 'Download');
+      const pre = element('pre');
+      pre.tabIndex = 0;
+      pre.setAttribute('aria-label', 'Source code');
+      const code = element('code');
+      pre.append(code);
+      bar.append(pathLabel, languageLabel, copy, download);
+      const feedback = element('p', '', 'sr-only');
+      feedback.setAttribute('role', 'status');
+      viewer.append(bar, pre, feedback);
+      browser.append(tree, viewer);
+      let active;
+      let activeButton;
+      const root = { folders: new Map(), files: [] };
+      const leafButtons = [];
+      for (const file of files) {
+        const parts = file.path.split('/');
+        const name = parts.pop();
+        let folder = root;
+        for (const part of parts) {
+          if (!folder.folders.has(part)) folder.folders.set(part, { folders: new Map(), files: [] });
+          folder = folder.folders.get(part);
+        }
+        folder.files.push({ file, name });
+      }
+      function show(file, button) {
+        active = file;
+        activeButton?.setAttribute('aria-pressed', 'false');
+        activeButton = button;
+        button.setAttribute('aria-pressed', 'true');
+        pathLabel.textContent = file.path;
+        const extension = file.path.split('/').at(-1).split('.').at(-1).toLowerCase();
+        languageLabel.textContent = Object.hasOwn(languageFor, extension) ? languageFor[extension] : 'Text';
+        highlight(code, file.text, languageLabel.textContent);
+        feedback.textContent = '';
+        pre.scrollTo(0, 0);
+      }
+      function renderFolder(folder, parent) {
+        const list = element('ul');
+        for (const [name, subfolder] of [...folder.folders].sort(([a], [b]) => a.localeCompare(b))) {
+          const row = element('li');
+          const details = element('details');
+          details.append(element('summary', name));
+          renderFolder(subfolder, details);
+          row.append(details);
+          list.append(row);
+        }
+        for (const { file, name } of folder.files.sort((a, b) => a.name.localeCompare(b.name))) {
+          const row = element('li');
+          const button = element('button', name);
+          button.type = 'button';
+          button.setAttribute('aria-pressed', 'false');
+          button.title = file.path;
+          button.addEventListener('click', () => show(file, button));
+          row.append(button);
+          list.append(row);
+          leafButtons.push({ file, button });
+        }
+        parent.append(list);
+      }
+      renderFolder(root, tree);
+      const first = leafButtons.find(({ file }) => /(?:^|\/)README\.md$/i.test(file.path)) || leafButtons[0];
+      if (first) {
+        for (let ancestor = first.button.parentElement; ancestor !== tree; ancestor = ancestor.parentElement) {
+          if (ancestor.tagName === 'DETAILS') ancestor.open = true;
+        }
+        show(first.file, first.button);
+      }
+      copy.type = 'button';
+      copy.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(active.text);
+          feedback.textContent = 'Source copied.';
+          copy.textContent = 'Copied';
+          setTimeout(() => { copy.textContent = 'Copy'; }, 1000);
+        } catch {
+          feedback.textContent = 'Clipboard unavailable. The source can be selected or downloaded.';
+          pre.focus();
+          const selection = getSelection();
+          const range = document.createRange();
+          range.selectNodeContents(code);
+          selection.removeAllRanges();
+          selection.addRange(range);
+        }
+      });
+      download.type = 'button';
+      download.addEventListener('click', () => {
+        const url = URL.createObjectURL(new Blob([active.text], { type: 'text/plain;charset=utf-8' }));
+        const link = element('a');
+        link.href = url;
+        link.download = active.path.split('/').at(-1);
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1200);
+      });
+      return browser;
+    }
+
+    function entryRow(item) {
+      const details = element('details', undefined, 'published-entry');
+      const summary = element('summary', item.title);
+      details.append(summary);
+      if (item.summary) details.append(element('p', item.summary, 'entry-summary'));
+      const content = element('div', undefined, 'entry-content');
+      details.append(content);
+      let loaded = false;
+      let loading = false;
+      details.addEventListener('toggle', async () => {
+        if (!details.open || loaded || loading) return;
+        loading = true;
+        content.replaceChildren(element('p', 'Loading…'));
+        try {
+          const entry = await read('/' + item.id);
+          content.replaceChildren();
+          if (entry.body) content.append(element('p', entry.body, 'entry-body'));
+          if (Array.isArray(entry.files) && entry.files.length) content.append(fileBrowser(entry.files));
+          loaded = true;
+        } catch {
+          content.replaceChildren(element('p', 'Could not load this entry. Close and reopen it to retry.'));
+        } finally {
+          loading = false;
+        }
+      });
+      return details;
+    }
+
+    read('').then(({ entries }) => {
+      for (const section of sections) {
+        const items = entries.filter(entry => entry.section === section.dataset.section && ID.test(entry.id));
+        if (items.length) section.replaceChildren(...items.map(entryRow));
+      }
+    }).catch(() => {
+      for (const section of sections) section.replaceChildren(element('p', 'Could not load entries.'));
+    });
+  })();
+</script>
 </body>
 </html>
