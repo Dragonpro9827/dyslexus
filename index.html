@@ -4,66 +4,847 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#181a1d">
-  <meta name="description" content="dyslexus">
+  <meta name="theme-color" content="#101214">
+  <meta name="description" content="dyslexus — projects and class notes.">
   <title>dyslexus</title>
-
   <style>
-    :root {
-      color-scheme: dark;
+    :root { color-scheme: dark; --bg: #101214; --text: #dce0e4; --muted: #8d959e; --line: #2a2e33; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: var(--page-text, 16px)/1.6 var(--page-font, system-ui, sans-serif); }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    a { color: inherit; text-underline-offset: .2em; }
+    button:focus-visible, a:focus-visible { outline: 2px solid #a9bfd5; outline-offset: 5px; }
+    .page { width: min(calc(100% - 48px), var(--content-width, 760px)); margin: 48px auto 0; }
+    header { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; }
+    h1 { font-size: 1.5em; font-weight: 560; letter-spacing: -.8px; line-height: 1.2; margin: 0; }
+    header a { color: var(--muted); font-size: .875em; text-decoration: none; }
+    header a:hover { color: var(--text); }
+    .scene { position: relative; width: min(var(--scene-width, 1560px), calc(100vw - 24px)); margin: 12px 0 0 50%; transform: translateX(-50%); }
+    canvas { display: block; width: 100%; height: var(--scene-height, clamp(460px, 44vw, 680px)); filter: brightness(var(--scene-brightness, 1)); }
+    .controls { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 2px 0 25px; color: var(--muted); font-size: 13px; }
+    .palette { display: inline-flex; gap: 4px; }
+    .palette button, .playback button { border: 0; background: transparent; color: var(--muted); padding: 5px 8px; font-size: 13px; }
+    .palette button:first-child { margin-left: -8px; }
+    .palette button[aria-pressed="true"] { color: var(--text); text-decoration: underline; text-underline-offset: 6px; text-decoration-color: #69747f; }
+    .palette button:hover, .playback button:hover { color: #fff; }
+    .playback { display: flex; gap: 6px; }
+    .playback button:last-child { padding-right: 0; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 28px; border-bottom: 1px solid var(--line); }
+    .tabs button { border: 0; border-bottom: 1px solid transparent; margin-bottom: -1px; background: transparent; color: var(--muted); padding: 13px 0; font-size: .875em; white-space: nowrap; }
+    .tabs button[aria-selected="true"] { color: #f0f2f4; border-bottom-color: #c9d1da; }
+    .tabs button:hover { color: var(--text); }
+    .content { padding: 27px 0 56px; min-height: 180px; }
+    .content h2 { font-size: 1.0625em; font-weight: 500; margin: 0 0 8px; letter-spacing: -.2px; }
+    .content p { margin: 0; color: var(--muted); font-size: .875em; }
+    .settings { position: fixed; right: 16px; top: 16px; z-index: 2; font-size: 14px; }
+    .settings summary { width: fit-content; margin-left: auto; padding: 6px 12px; cursor: pointer; background: #191c20; border: 1px solid var(--line); }
+    .settings form { width: min(320px, calc(100vw - 32px)); max-height: min(72vh, 590px); overflow: auto; margin-top: 8px; padding: 12px; background: #191c20; border: 1px solid var(--line); }
+    .settings fieldset { border: 0; margin: 0 0 12px; padding: 0; }
+    .settings legend { color: #a9bfd5; padding: 0 0 6px; }
+    .settings label { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; margin-bottom: 8px; }
+    .settings input, .settings select { grid-column: 1 / -1; width: 100%; margin: 0; accent-color: #a9bfd5; }
+    .settings output { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .settings button { background: transparent; border: 1px solid var(--line); padding: 4px 8px; }
+    @media (max-width: 600px) {
+      .settings { top: auto; bottom: 12px; display: flex; flex-direction: column-reverse; gap: 8px; }
+      .settings form { max-height: 46vh; margin-top: 0; }
     }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+    [hidden] { display: none !important; }
+    @media (max-width: 600px) {
+      .page { width: min(calc(100% - 36px), var(--content-width, 760px)); margin-top: 30px; }
+      .scene { margin-top: 6px; }
+      canvas { height: var(--mobile-height, auto); aspect-ratio: 1.5; }
+      .tabs { gap: 0; justify-content: space-between; flex-wrap: wrap; }
 
-    body {
-      max-width: 36rem;
-      margin: 5rem auto;
-      padding: 0 1.5rem;
-      color: #dedede;
-      background: #181a1d;
-      font: 17px/1.6 Georgia, "Times New Roman", serif;
+      .controls { padding-bottom: 18px; }
     }
-
-    h1 {
-      margin: 0;
-      font-size: 1.75rem;
-      font-weight: 400;
-      letter-spacing: -.035em;
-    }
-
-    a {
-      color: #a5bfe3;
-      text-decoration-thickness: 1px;
-      text-underline-offset: .18em;
-    }
-
-    a:hover {
-      color: #fff;
-    }
-
-    a:focus-visible {
-      outline: 2px solid currentColor;
-      outline-offset: 4px;
-    }
-
-    footer {
-      margin-top: 1.25rem;
-      font-size: .9375rem;
-    }
-
-    @media (max-width: 480px) {
-      body {
-        margin: 3rem auto;
-      }
+    @media (max-width: 370px) {
+      .tabs { display: grid; grid-template-columns: 1fr 1fr; }
+      .tabs button { text-align: left; width: fit-content; }
     }
   </style>
 </head>
-
 <body>
-  <header>
-    <h1>dyslexus</h1>
-  </header>
+  <details class="settings">
+    <summary>Settings</summary>
+    <form id="site-settings" autocomplete="off">
+      <fieldset id="scene-settings"><legend>Space scene</legend></fieldset>
+      <fieldset id="type-settings"><legend>Page layout</legend></fieldset>
+      <button type="button" id="reset-settings">Reset settings</button>
+    </form>
+  </details>
+  <div class="page">
+    <header>
+      <h1>dyslexus</h1>
+      <a href="https://github.com/Dragonpro9827/dyslexus">GitHub</a>
+    </header>
 
-  <footer>
-    <a href="https://github.com/Dragonpro9827">GitHub</a>
-  </footer>
+    <div class="scene">
+      <canvas id="battle" role="img" aria-label="An animated ASCII space scene: distant planets, a large orbital habitat with solar arrays and antenna dishes, and small ships above a planetary horizon."></canvas>
+    </div>
+
+    <div class="controls">
+      <div class="palette" role="group" aria-label="Battle colors">
+        <button type="button" data-palette="mono" aria-pressed="true">Monochrome</button>
+        <button type="button" data-palette="color" aria-pressed="false">Color</button>
+      </div>
+      <div class="playback">
+        <button type="button" id="pause" aria-label="Pause battle">Pause</button>
+        <button type="button" id="replay" aria-label="Replay battle from the beginning">Replay</button>
+      </div>
+    </div>
+
+    <main>
+      <div class="tabs" role="tablist" aria-label="Sections">
+        <button type="button" role="tab" id="tab-projects" aria-controls="projects" aria-selected="true" tabindex="0">Projects</button>
+        <button type="button" role="tab" id="tab-math-1" aria-controls="math-1" aria-selected="false" tabindex="-1">Math 1</button>
+        <button type="button" role="tab" id="tab-signals" aria-controls="signals" aria-selected="false" tabindex="-1">Signals and Systems</button>
+        <button type="button" role="tab" id="tab-programming" aria-controls="programming" aria-selected="false" tabindex="-1">Programming</button>
+      </div>
+      <section class="content" id="projects" role="tabpanel" aria-labelledby="tab-projects" tabindex="0">
+        <h2>Projects</h2><p>Nothing published here yet.</p>
+      </section>
+      <section class="content" id="math-1" role="tabpanel" aria-labelledby="tab-math-1" tabindex="0" hidden>
+        <h2>Math 1</h2><p>Nothing published here yet.</p>
+      </section>
+      <section class="content" id="signals" role="tabpanel" aria-labelledby="tab-signals" tabindex="0" hidden>
+        <h2>Signals and Systems</h2><p>Nothing published here yet.</p>
+      </section>
+      <section class="content" id="programming" role="tabpanel" aria-labelledby="tab-programming" tabindex="0" hidden>
+        <h2>Programming</h2><p>Nothing published here yet.</p>
+      </section>
+    </main>
+    <noscript><p>Enable JavaScript to animate the battle and switch sections.</p></noscript>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    // Every visible mark in the battle is a text character on a fixed grid.
+    // Canvas keeps the page light while thousands of those characters move.
+    const SMALL_CRUISER = ['      _|_         ', '  ___[___]___     ', ' [#]|[]|==|__\\__  ', ' [#]|==|==|====_>  ', '  \\___|__|___/    '];
+    const SMALL_ESCORT = ['   _|_      ', '[#]|[]|===_>', ' \\_______/ '];
+    const SMALL_FIGHTER = [' /|  ', '===> ', ' \\|  '];
+    const MOBILE_CRUISER = ['    _|_     ', ' __[___]___ ', '[#]|[]|====>', ' \\_______/ '];
+    const MOBILE_ESCORT = [' _|_    ', '[#]====>', ' \\____/ '];
+    const MIRROR = { '/': '\\', '\\': '/', '[': ']', ']': '[', '<': '>', '>': '<', '(': ')', ')': '(' };
+    const SCHEMES = {
+      mono: { hull: ['#b2b7bd', '#90979f'], trim: ['#e1e4e6', '#c4cbd0'], engine: ['#9eaebc', '#9eaebc'], shot: ['#c7d8e6', '#d2c5b6'], shield: ['#8ca8ba', '#9c9eac'], spark: '#e3d6b7', debris: '#7c838c' },
+      color: { hull: ['#76b8ce', '#cc9681'], trim: ['#b7e9ef', '#f0d0ad'], engine: ['#69d3e2', '#de9c67'], shot: ['#85e2f2', '#f0b37f'], shield: ['#9baceb', '#d79ca9'], spark: '#f8d59e', debris: '#818795' }
+    };
+
+    const sliders = [
+      ['sceneWidth', 'Scene width', 420, 2200, 20, 1560, 'px'],
+      ['sceneHeight', 'Desktop height', 0, 960, 10, 0, 'px'],
+      ['mobileHeight', 'Mobile height', 0, 600, 10, 0, 'px'],
+      ['density', 'Column spacing', 2.5, 9, .1, 3.6, 'px'],
+      ['rowSpacing', 'Row spacing', 1, 2.2, .05, 1.55, '×'],
+      ['glyphScale', 'ASCII font size', .65, 1.7, .05, 1, '×'],
+      ['stationScale', 'Station size', .55, 1.35, .05, 1, '×'],
+      ['brightness', 'Scene brightness', .5, 1.8, .05, 1, '×'],
+      ['speed', 'Animation speed', .25, 2, .05, 1, '×'],
+      ['pageWidth', 'Content width', 320, 1200, 20, 760, 'px'],
+      ['pageText', 'Page text size', 13, 23, 1, 16, 'px']
+    ];
+    const fonts = {
+      asciiFont: ['System monospace', 'Consolas', 'Courier New', 'Lucida Console'],
+      pageFont: ['System sans', 'Arial', 'Georgia', 'System monospace']
+    };
+    const storageKey = 'dyslexus-orbit-settings';
+    const defaults = Object.fromEntries(sliders.map(([key, , , , , value]) => [key, value]));
+    Object.assign(defaults, { asciiFont: fonts.asciiFont[0], pageFont: fonts.pageFont[0], palette: 'mono' });
+    const settings = { ...defaults };
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey)) || {};
+      for (const [key, , min, max] of sliders) {
+        if (typeof saved[key] === 'number' && Number.isFinite(saved[key])) settings[key] = Math.max(min, Math.min(max, saved[key]));
+      }
+      for (const [key, options] of Object.entries(fonts)) {
+        if (options.includes(saved[key])) settings[key] = saved[key];
+      }
+      if (Object.hasOwn(SCHEMES, saved.palette)) settings.palette = saved.palette;
+    } catch { /* The controls still work when storage is disabled. */ }
+
+    function saveSettings() {
+      try { localStorage.setItem(storageKey, JSON.stringify(settings)); }
+      catch { /* Settings remain active for this visit. */ }
+    }
+
+    function applyPageSettings() {
+      const style = document.documentElement.style;
+      style.setProperty('--scene-width', settings.sceneWidth + 'px');
+      style.setProperty('--scene-height', settings.sceneHeight ? Math.max(180, settings.sceneHeight) + 'px' : 'clamp(460px, 44vw, 680px)');
+      style.setProperty('--mobile-height', settings.mobileHeight ? Math.max(140, settings.mobileHeight) + 'px' : 'auto');
+      style.setProperty('--scene-brightness', settings.brightness);
+      style.setProperty('--content-width', settings.pageWidth + 'px');
+      style.setProperty('--page-text', settings.pageText + 'px');
+      const family = { 'System sans': 'system-ui, sans-serif', 'System monospace': 'monospace', Arial: 'Arial, sans-serif', Georgia: 'Georgia, serif' };
+      style.setProperty('--page-font', family[settings.pageFont]);
+    }
+
+    class Battle {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d', { alpha: false });
+        this.mode = settings.palette;
+        this.paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        this.lastFrame = 0;
+        this.elapsed = 0;
+        this.resize();
+        this.reset();
+        this.observer = new ResizeObserver(() => this.resize());
+        this.observer.observe(canvas);
+        this.frame = this.frame.bind(this);
+        requestAnimationFrame(this.frame);
+      }
+
+      random() {
+        this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0;
+        return this.seed / 4294967296;
+      }
+
+      resize() {
+        const box = this.canvas.getBoundingClientRect();
+        this.width = Math.max(1, box.width);
+        this.height = Math.max(1, box.height);
+        this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.canvas.width = Math.round(this.width * this.dpr);
+        this.canvas.height = Math.round(this.height * this.dpr);
+        this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+        const cellWidth = settings.density + (this.width < 600 ? .6 : 0);
+        const cols = Math.max(62, Math.round(this.width / cellWidth));
+        const oldCols = this.cols;
+        const oldRows = this.rows;
+        this.cols = cols;
+        this.cw = this.width / this.cols;
+        this.ch = this.cw * settings.rowSpacing;
+        this.rows = Math.max(16, Math.floor(this.height / this.ch));
+        this.small = this.width < 600;
+        if ((oldCols !== this.cols || oldRows !== this.rows) && this.ships) this.reset();
+        this.draw();
+      }
+
+      reset() {
+        this.seed = 74921;
+        this.time = 0;
+        this.ships = [];
+        this.shots = [];
+        this.particles = [];
+        this.waves = [];
+        this.reinforcements = [];
+        this.destroyed = 0;
+        this.hits = 0;
+        this.stars = Array.from({ length: Math.floor(this.cols * this.rows / 37) }, () => ({
+          x: this.random() * this.cols, y: this.random() * this.rows,
+          glyph: this.random() > .96 ? '+' : '.', phase: this.random() * 6.28,
+          bright: this.random() > .82
+        }));
+        for (let team = 0; team < 2; team++) {
+          this.spawn(team, 'capital', 0);
+          this.spawn(team, 'escort', 0);
+          for (let i = 0; i < (this.small ? 2 : 3); i++) this.spawn(team, 'fighter', i);
+        }
+        // A brief opening volley makes both palettes easy to compare immediately.
+        this.ships.filter(s => s.kind === 'capital').forEach(s => { s.cooldown = .25; });
+        this.draw();
+      }
+
+      spawn(team, kind, slot) {
+        const side = team ? 1 : -1;
+        let art, x, y, hp;
+        if (kind === 'capital') {
+          art = this.small ? MOBILE_CRUISER : SMALL_CRUISER;
+          x = this.cols * (team ? .84 : .34);
+          y = this.rows * (team ? .43 : .72);
+          hp = 155;
+        } else if (kind === 'escort') {
+          art = this.small ? MOBILE_ESCORT : SMALL_ESCORT;
+          x = this.cols * (team ? (slot ? .82 : .75) : (slot ? .42 : .22));
+          y = this.rows * (slot ? .87 : team ? .24 : .43);
+          hp = 50;
+        } else {
+          art = SMALL_FIGHTER;
+          const carrier = this.ships.find(s => s.team === team && s.kind === 'capital');
+          x = carrier ? carrier.x + (team ? -1 : 1) * 5 : this.cols * (team ? .85 : .15);
+          y = carrier ? carrier.y + 2 : this.rows * .5;
+          hp = 13;
+        }
+        const width = Math.max(...art.map(row => row.length));
+        const sprite = art.map(row => row.padEnd(width));
+        const ship = {
+          team, kind, slot, sprite, width, height: art.length,
+          x, y, homeX: x, homeY: y, hp, maxHP: hp,
+          shield: kind === 'capital' ? 65 : kind === 'escort' ? 18 : 0,
+          maxShield: kind === 'capital' ? 65 : kind === 'escort' ? 18 : 0,
+          cooldown: .8 + this.random() * 2.8,
+          phase: this.random() * Math.PI * 2,
+          flash: 0, lastHit: -10, side, turn: 1,
+          age: 0
+        };
+        this.ships.push(ship);
+        return ship;
+      }
+
+      targetFor(ship) {
+        let candidates = this.ships.filter(s => s.team !== ship.team);
+        if (ship.kind === 'capital') {
+          const heavy = candidates.filter(s => s.kind !== 'fighter');
+          if (heavy.length) candidates = heavy;
+        } else if (ship.kind === 'fighter') {
+          const fighters = candidates.filter(s => s.kind === 'fighter');
+          if (fighters.length && this.random() > .15) candidates = fighters;
+        }
+        if (!candidates.length) return null;
+        return candidates[Math.floor(this.random() * candidates.length)];
+      }
+
+      fire(ship) {
+        const target = this.targetFor(ship);
+        if (!target) return;
+        const dir = ship.team ? -1 : 1;
+        const heavy = ship.kind === 'capital';
+        const x = ship.x + dir * ship.width * .37;
+        const y = ship.y + (heavy ? (this.random() > .5 ? -2 : 2) : 0);
+        const tx = target.x + (this.random() - .5) * target.width * .4;
+        const ty = target.y + (this.random() - .5) * target.height * .25;
+        const dist = Math.hypot(tx - x, ty - y);
+        const speed = heavy ? 46 : 58;
+        const duration = Math.max(.18, dist / speed);
+        this.shots.push({ x, y, startX: x, startY: y, tx, ty, age: 0, duration,
+          team: ship.team, heavy, target, damage: heavy ? 14 : ship.kind === 'escort' ? 6 : 3 });
+        ship.cooldown = heavy ? 1.5 + this.random() * 1.3 : ship.kind === 'escort' ? 1.9 + this.random() * 1.5 : 1.4 + this.random() * 1.8;
+        ship.flash = .1;
+      }
+
+      burst(x, y, team, big) {
+        const count = big ? 38 : 5;
+        for (let i = 0; i < count; i++) {
+          const angle = this.random() * Math.PI * 2;
+          const speed = (big ? 3 : 1) + this.random() * (big ? 13 : 7);
+          this.particles.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed * .65,
+            life: .25 + this.random() * (big ? 2 : .4), age: 0,
+            glyph: big ? ['*', '+', ':', '/', '\\', '=', '#'][Math.floor(this.random() * 7)] : ['*', '+', '.'][Math.floor(this.random() * 3)], team });
+        }
+      }
+
+      impact(shot) {
+        const target = shot.target;
+        if (!this.ships.includes(target)) { this.burst(shot.tx, shot.ty, shot.team, false); return; }
+        this.hits++;
+        target.lastHit = this.time;
+        if (target.shield > 0) {
+          const absorbed = Math.min(target.shield, shot.damage);
+          target.shield -= absorbed;
+          target.hp -= shot.damage - absorbed;
+          this.waves.push({ x: target.x, y: target.y, rx: target.width * .52 + 1, ry: target.height * .57 + .5, age: 0, team: target.team });
+        } else {
+          target.hp -= shot.damage;
+        }
+        this.burst(target.x + (this.random() - .5) * target.width * .55,
+          target.y + (this.random() - .5) * target.height * .5, target.team, false);
+        if (target.hp <= 0) {
+          this.destroyed++;
+          this.burst(target.x, target.y, target.team, target.kind !== 'fighter');
+          this.ships = this.ships.filter(s => s !== target);
+          this.reinforcements.push({ team: target.team, kind: target.kind, slot: target.slot,
+            delay: target.kind === 'capital' ? 5 : 2 + this.random() * 3 });
+        }
+      }
+
+      update(dt) {
+        this.time += dt;
+        for (const ship of this.ships) {
+          ship.age += dt;
+          ship.flash = Math.max(0, ship.flash - dt);
+          const t = this.time;
+          if (ship.kind === 'fighter') {
+            const oldX = ship.x;
+            const launch = Math.min(1, ship.age / 3);
+            const flightX = this.cols * .5 + Math.sin(t * .43 + ship.phase) * this.cols * .29;
+            const flightY = this.rows * .48 + Math.sin(t * .68 + ship.phase * 1.8) * this.rows * .3;
+            ship.x = ship.homeX + (flightX - ship.homeX) * launch;
+            ship.y = ship.homeY + (flightY - ship.homeY) * launch;
+            ship.turn = ship.x > oldX ? 1 : -1;
+          } else {
+            const entry = Math.max(0, 1 - ship.age / 3);
+            ship.x = ship.homeX + Math.sin(t * .13 + ship.phase) * (this.small ? 1 : 3) + ship.side * entry * (this.small ? 3 : 10);
+            ship.y = ship.homeY + Math.sin(t * .21 + ship.phase) * .8;
+            ship.x = Math.max(ship.width / 2 + 4, Math.min(this.cols - ship.width / 2 - 4, ship.x));
+          }
+          if (this.time - ship.lastHit > 7) ship.shield = Math.min(ship.maxShield, ship.shield + dt * 2);
+          ship.cooldown -= dt;
+          if (ship.cooldown <= 0) this.fire(ship);
+        }
+        const arrivals = [];
+        this.shots = this.shots.filter(shot => {
+          shot.age += dt;
+          const f = Math.min(1, shot.age / shot.duration);
+          shot.x = shot.startX + (shot.tx - shot.startX) * f;
+          shot.y = shot.startY + (shot.ty - shot.startY) * f;
+          if (f >= 1) { arrivals.push(shot); return false; }
+          return true;
+        });
+        arrivals.forEach(shot => this.impact(shot));
+        this.particles = this.particles.filter(p => {
+          p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt;
+          p.vx *= 1 - dt * .7; p.vy *= 1 - dt * .7;
+          return p.age < p.life;
+        });
+        this.waves = this.waves.filter(w => { w.age += dt; return w.age < .42; });
+        const pending = this.reinforcements;
+        this.reinforcements = [];
+        for (const r of pending) {
+          r.delay -= dt;
+          if (r.delay <= 0) this.spawn(r.team, r.kind, r.slot);
+          else this.reinforcements.push(r);
+        }
+      }
+
+      put(x, y, char, color) {
+        x = Math.round(x); y = Math.round(y);
+        if (x < 0 || y < 0 || x >= this.cols || y >= this.rows || char === ' ') return;
+        const i = y * this.cols + x;
+        this.glyphs[i] = char;
+        this.colors[i] = color;
+      }
+
+      noise(x, y, salt = 0) {
+        return ((Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ salt) >>> 0) % 1000 / 1000;
+      }
+
+      planet(cx, cy, radius, ringed, foreground = false) {
+        const ratio = this.ch / this.cw;
+        const rx = radius * ratio;
+        const color = this.mode === 'color';
+        const shades = color
+          ? (foreground ? ['#313a45', '#475464', '#627085', '#8a97aa'] : ['#343b50', '#53586e', '#78788d', '#a6a0ad'])
+          : ['#2c333b', '#424b55', '#626d78', '#929ca5'];
+        const ring = front => {
+          const angle = -.31;
+          for (let layer = 0; layer < 3; layer++) {
+            const major = rx * (1.95 + layer * .13), minor = major * .19;
+            for (let t = 0; t < Math.PI * 2; t += .018) {
+              if ((Math.sin(t) > 0) !== front) continue;
+              const x = Math.cos(t) * major, y = Math.sin(t) * minor;
+              const xx = cx + x * Math.cos(angle) - y * Math.sin(angle);
+              const yy = cy + (x * Math.sin(angle) + y * Math.cos(angle)) / ratio;
+              this.put(xx, yy, layer === 1 ? '=' : '.', front ? (color ? '#b7a39a' : '#9da4ab') : '#46515c');
+            }
+          }
+        };
+        if (ringed) ring(false);
+        for (let y = Math.floor(cy - radius); y <= cy + radius; y++) {
+          for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
+            const nx = (x - cx) / rx, ny = (y - cy) / radius;
+            const r2 = nx * nx + ny * ny;
+            if (r2 > 1) continue;
+            const nz = Math.sqrt(1 - r2);
+            const light = Math.max(0, -.62 * nx - .35 * ny + .69 * nz);
+            const grain = this.noise(x, y, foreground ? 67 : 113);
+            const bands = Math.sin(ny * 22 + nx * 3 + Math.sin(nx * 6)) * .07;
+            const value = Math.max(0, Math.min(.99, light * .85 + grain * .2 + bands));
+            const ramp = ' .,:;=+*#%@';
+            const glyph = ramp[Math.floor(value * (ramp.length - 1))];
+            this.put(x, y, glyph === ' ' ? '.' : glyph, shades[Math.min(3, Math.floor(value * 4))]);
+          }
+        }
+        // A few outlined craters make the nearer moon read as a physical surface.
+        if (foreground) {
+          for (const [ox, oy, r] of [[-.35, -.36, .12], [.28, -.55, .09], [.61, -.11, .13], [-.02, -.78, .045]]) {
+            for (let a = 0; a < Math.PI * 2; a += .16) {
+              this.put(cx + rx * (ox + r * Math.cos(a)), cy + radius * (oy + r * Math.sin(a)), Math.sin(a) > 0 ? '_' : '.', shades[2]);
+            }
+          }
+        }
+        if (ringed) ring(true);
+      }
+
+      buildStation() {
+        const points = [];
+        const add = (x,y,z,nx,ny,nz,mat=0,glyph='') => points.push([x,y,z,nx,ny,nz,mat,glyph]);
+        const unit = a => { const l=Math.hypot(...a)||1; return a.map(v=>v/l); };
+        const cross = (a,b) => [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+        const tube = (a,b,r,material=1,segments=18) => {
+          const axis=unit(b.map((v,i)=>v-a[i]));
+          const u=unit(cross(axis,Math.abs(axis[1])<.9?[0,1,0]:[1,0,0]));
+          const v=cross(axis,u);
+          const steps=Math.max(2,Math.ceil(Math.hypot(...b.map((n,i)=>n-a[i]))/.035));
+          for(let j=0;j<=steps;j++) for(let k=0;k<segments;k++) {
+            const angle=k/segments*Math.PI*2;
+            const n=u.map((q,i)=>q*Math.cos(angle)+v[i]*Math.sin(angle));
+            const p=a.map((q,i)=>q+(b[i]-q)*j/steps+n[i]*r);
+            let mat=material;
+            if(material===0 && (j%17<2 || j>steps*.76 && j<steps*.82)) mat=1;
+            if(material===0 && j%31===4 && k%5<2) mat=3;
+            add(...p,...n,mat);
+          }
+        };
+        const torus = (radius,thickness,rail=false) => {
+          for(let i=0;i<600;i++) for(let j=0;j<(rail?12:36);j++) {
+            const u=i/600*Math.PI*2, v=j/(rail?12:36)*Math.PI*2;
+            const cu=Math.cos(u),su=Math.sin(u),cv=Math.cos(v),sv=Math.sin(v);
+            const panel=(i%25)/25;
+            let mat=rail?1:0;
+            if(!rail && panel<.07) mat=1;
+            if(!rail && Math.abs(sv)<.18 && cv>.5 && panel>.28 && panel<.65) mat=3;
+            add((radius+thickness*cv)*cu,thickness*sv,(radius+thickness*cv)*su,cv*cu,sv,cv*su,mat);
+          }
+        };
+        torus(2.85,.22);
+        torus(2.59,.035,true);
+        torus(3.09,.025,true);
+        tube([0,-1.6,0],[0,1.25,0],.37,0,60);
+        for(const y of [-1.5,-1.3,-.75,.65,1.1]) tube([0,y,0],[0,y+.045,0],.41,1,48);
+        // A rounded observation deck at the lower end of the axial hub.
+        for(let i=0;i<80;i++) for(let j=0;j<28;j++) {
+          const u=i/80*Math.PI*2,v=j/28*Math.PI*.65;
+          const n=[Math.cos(u)*Math.sin(v),-Math.cos(v),Math.sin(u)*Math.sin(v)];
+          add(n[0]*.45,-1.6+n[1]*.45,n[2]*.45,...n,j>17&&j<21&&i%7<3?3:1);
+        }
+        for(let i=0;i<4;i++) {
+          const a=i/4*Math.PI*2+.14;
+          const outer=[2.84*Math.cos(a),0,2.84*Math.sin(a)];
+          tube([.3*Math.cos(a),0,.3*Math.sin(a)],outer,.085,0,20);
+          tube([0,1.14,0],outer,.015,1,8);
+          tube([0,-1.18,0],outer,.012,1,8);
+        }
+        // Flat solar arrays, with their frames and individual cell divisions.
+        for(const sign of [-1,1]) {
+          const center=[sign*1.35,.95,1.25];
+          tube([sign*.9,0,1.25],[sign*.9,.95,1.25],.035,1,12);
+          for(let i=0;i<=72;i++) for(let j=0;j<=34;j++) {
+            const x=(i/72-.5)*1.32, y=(j/34-.5)*.62;
+            const frame=i<2||i>70||j<2||j>32;
+            const grid=i%12===0||j%9===0;
+            add(center[0]+x,center[1]+y,center[2]+y*.16,0,.16,-.98,frame?0:grid?1:2);
+          }
+        }
+        const dish = (center,radius) => {
+          const normal=unit([.15,.42,-.9]);
+          const u=unit(cross(normal,[0,1,0])),v=cross(normal,u);
+          for(let r=0;r<=36;r++) for(let k=0;k<100;k++) {
+            const rr=r/36*radius,a=k/100*Math.PI*2;
+            const depth=rr*rr*.48;
+            const p=center.map((q,i)=>q+u[i]*Math.cos(a)*rr+v[i]*Math.sin(a)*rr+normal[i]*depth);
+            add(...p,...normal,r>33?1:0);
+          }
+          const feed=center.map((q,i)=>q+normal[i]*radius*.65);
+          tube(center,feed,.015,1,8);
+          for(let i=0;i<3;i++) {
+            const a=i/3*Math.PI*2;
+            const rim=center.map((q,j)=>q+u[j]*Math.cos(a)*radius+v[j]*Math.sin(a)*radius+normal[j]*radius*radius*.48);
+            tube(rim,feed,.012,1,8);
+          }
+        };
+        tube([0,1.15,0],[.12,2.45,.15],.045,1,14);
+        dish([.12,2.45,.15],.5);
+        tube([-2.2,.1,.8],[-2.2,.82,.8],.025,1,10);
+        dish([-2.2,.84,.8],.23);
+        this.stationPoints=points;
+        const materials={
+          mono:[[204,210,212],[130,148,160],[150,153,155],[223,211,172]],
+          color:[[213,210,185],[125,151,170],[174,138,84],[236,182,112]]
+        };
+        this.stationColors={};
+        for(const [mode,bases] of Object.entries(materials)) {
+          this.stationColors[mode]=bases.map(base=>Array.from({length:16},(_,i)=>{
+            const intensity=.5+i/15*.5;
+            return '#'+base.map(v=>Math.round(v*intensity).toString(16).padStart(2,'0')).join('');
+          }));
+        }
+      }
+
+      station() {
+        if(!this.stationPoints) this.buildStation();
+        const spin=this.time*.012+.18, tilt=-.67, roll=-.28;
+        const sy=Math.sin(spin),cy=Math.cos(spin),sx=Math.sin(tilt),cx=Math.cos(tilt),sz=Math.sin(roll),cz=Math.cos(roll);
+        const rotate=(x,y,z)=>{
+          const xx=x*cy+z*sy, zz=-x*sy+z*cy;
+          const yy=y*cx-zz*sx, zzz=y*sx+zz*cx;
+          return [xx*cz-yy*sz,xx*sz+yy*cz,zzz];
+        };
+        const a=rotate(1,0,0),b=rotate(0,1,0),c=rotate(0,0,1);
+        const depth=new Float32Array(this.cols*this.rows).fill(Infinity);
+        const originX=this.cols*.60, originY=this.rows*.52;
+        const scale=Math.min(this.width*.085, this.height*.205) * settings.stationScale;
+        const ramp=' .,:;=+*#%@';
+        for(let i=0;i<this.stationPoints.length;i++) {
+          const p=this.stationPoints[i];
+          const nz=p[3]*a[2]+p[4]*b[2]+p[5]*c[2];
+          if(nz>.12) continue;
+          const xx=p[0]*a[0]+p[1]*b[0]+p[2]*c[0];
+          const yy=p[0]*a[1]+p[1]*b[1]+p[2]*c[1];
+          const zz=p[0]*a[2]+p[1]*b[2]+p[2]*c[2];
+          const perspective=10/(10+zz);
+          const x=Math.round(originX+xx*scale*perspective/this.cw);
+          const y=Math.round(originY-yy*scale*perspective/this.ch);
+          if(x<0||y<0||x>=this.cols||y>=this.rows) continue;
+          const idx=y*this.cols+x;
+          if(zz>depth[idx]) continue;
+          depth[idx]=zz;
+          const nx=p[3]*a[0]+p[4]*b[0]+p[5]*c[0];
+          const ny=p[3]*a[1]+p[4]*b[1]+p[5]*c[1];
+          let light=.25+.75*Math.max(0,Math.min(1,-nx*.38+ny*.58-nz*.69));
+          if(p[6]===3) light=.88;
+          const grain=(i%13)/13*.08;
+          const glyph=p[7]||ramp[Math.max(1,Math.min(9,Math.floor((light*.83+grain)*9)))];
+          this.put(x,y,glyph,this.stationColors[this.mode][p[6]][Math.min(15,Math.round(light*15))]);
+        }
+      }
+
+      horizon() {
+        const color=this.mode==='color';
+        const shades=color?['#2e425a','#47627f','#6c89a5','#afc2d0']:['#283139','#3c4954','#5b6b78','#84939e'];
+        for(let x=0;x<this.cols;x++) {
+          const t=x/this.cols;
+          const edge=this.rows*(1.06-.42*t+.13*(t-.5)*(t-.5));
+          this.put(x,edge-.7,'.',color?'#55768e':'#586c7a');
+          this.put(x,edge,'-',color?'#8aa8bc':'#8798a5');
+          for(let y=Math.ceil(edge+1);y<this.rows;y++) {
+            const band=Math.sin(x*.047+y*.48+Math.sin(x*.024)*2);
+            const clouds=Math.sin(x*.13-y*.3)+Math.sin(x*.031+y*.67)+band;
+            const n=this.noise(x,y,449);
+            const light=Math.max(0,Math.min(.99,.31+clouds*.15+n*.15));
+            this.put(x,y,',:;=+*#'[Math.min(6,Math.floor(light*7))],shades[Math.min(3,Math.floor(light*4))]);
+          }
+        }
+      }
+
+      drawSpace() {
+        // A faint band of ASCII dust sits behind the planets and station.
+        for (let x = 0; x < this.cols; x++) {
+          const center = this.rows * (.30 + .10 * Math.sin(x / this.cols * 5));
+          for (let y = Math.max(0, Math.floor(center - this.rows * .12)); y < center + this.rows * .12; y++) {
+            const distance = Math.abs(y - center) / (this.rows * .12);
+            const n = this.noise(x, y, 191);
+            if (n > .67 + distance * .3) this.put(x, y, n > .96 ? ':' : '.', this.mode === 'color' ? '#44405e' : '#353e47');
+          }
+        }
+        for (const s of this.stars || []) {
+          const bright = s.bright && Math.sin(this.time * .5 + s.phase) > -.3;
+          this.put(s.x, s.y, s.glyph, bright ? '#8997a5' : '#414b55');
+          if (s.glyph === '+' && bright) {
+            this.put(s.x - 1, s.y, '-', '#58636f');
+            this.put(s.x + 1, s.y, '-', '#58636f');
+          }
+        }
+        this.planet(this.cols * .15, this.rows * .29, this.rows * .085, true);
+        this.planet(this.cols * .92, this.rows * .15, this.rows * .045, false);
+        this.horizon();
+        this.station();
+      }
+
+      drawShip(ship, palette) {
+        const flip = ship.kind === 'fighter' ? ship.turn < 0 : !!ship.team;
+        const x0 = Math.round(ship.x - ship.width / 2);
+        const y0 = Math.round(ship.y - ship.height / 2);
+        for (let y = 0; y < ship.height; y++) {
+          for (let x = 0; x < ship.width; x++) {
+            let char = ship.sprite[y][flip ? ship.width - 1 - x : x];
+            if (flip) char = MIRROR[char] || char;
+            if (char === ' ') continue;
+            const hash = ((x * 17 + y * 31 + ship.slot * 19) % 97) / 97;
+            if (ship.hp < ship.maxHP * .5 && hash < (1 - ship.hp / ship.maxHP) * .13) char = ':';
+            const trim = '[]#o'.includes(char);
+            this.put(x0 + x, y0 + y, char, trim ? palette.trim[ship.team] : palette.hull[ship.team]);
+          }
+        }
+        const direction = flip ? 1 : -1;
+        const engineX = ship.x + direction * (ship.width * .5 - (ship.kind === 'capital' ? 1 : 0));
+        const exhaust = ship.kind === 'capital' ? 4 : ship.kind === 'fighter' ? 2 : 3;
+        const bands = ship.kind === 'capital' ? [-1, 0, 1] : [0];
+        for (const band of bands) for (let i = 0; i < exhaust; i++) {
+          const flicker = Math.sin(this.time * 17 + i * 2 + ship.phase) > -.2;
+          this.put(engineX + direction * (i + 1), ship.y + band,
+            i === 0 ? '=' : flicker ? '~' : '-', i < 2 ? palette.engine[ship.team] : palette.debris);
+        }
+        if (ship.flash > 0) {
+          this.put(ship.x + (ship.team ? -1 : 1) * ship.width * .4,
+            ship.y, '+', palette.shot[ship.team]);
+        }
+      }
+
+      draw() {
+        if (!this.ctx || !this.cols) return;
+        const ctx = this.ctx;
+        const palette = SCHEMES[this.mode];
+        this.glyphs = new Array(this.cols * this.rows).fill(' ');
+        this.colors = new Array(this.cols * this.rows).fill('#353b43');
+        this.drawSpace();
+        for (const ship of this.ships || []) this.drawShip(ship, palette);
+        for (const shot of this.shots || []) {
+          const dx = shot.tx - shot.startX, dy = shot.ty - shot.startY;
+          const mag = Math.hypot(dx, dy) || 1;
+          const glyph = Math.abs(dy) < Math.abs(dx) * .38 ? '-' : Math.abs(dx) < Math.abs(dy) * .5 ? '|' : dx * dy > 0 ? '\\' : '/';
+          for (let i = 0; i < (shot.heavy ? 5 : 2); i++) {
+            this.put(shot.x - dx / mag * i, shot.y - dy / mag * i, i === 0 && shot.heavy ? '=' : glyph, palette.shot[shot.team]);
+          }
+        }
+        for (const wave of this.waves || []) {
+          const ry = wave.ry + wave.age * 2;
+          const rx = wave.rx + wave.age * 2;
+          for (let a = 0; a < Math.PI * 2; a += .16) {
+            const glyph = Math.abs(Math.cos(a)) > .7 ? (Math.cos(a) > 0 ? ')' : '(') : Math.sin(a) > 0 ? '.' : '\'';
+            this.put(wave.x + Math.cos(a) * rx, wave.y + Math.sin(a) * ry, glyph, palette.shield[wave.team]);
+          }
+        }
+        for (const p of this.particles || []) this.put(p.x, p.y, p.glyph, p.age < .15 ? palette.spark : palette.debris);
+        ctx.fillStyle = '#101214';
+        ctx.fillRect(0, 0, this.width, this.height);
+        ctx.font = `${this.cw * 1.6 * settings.glyphScale}px ${settings.asciiFont === "System monospace" ? "ui-monospace" : `"${settings.asciiFont}"`}, monospace`;
+        ctx.textBaseline = 'top';
+        // Group color changes, with explicit cell positions for font fallbacks.
+        for (let y = 0; y < this.rows; y++) {
+          let start = 0;
+          while (start < this.cols) {
+            const base = y * this.cols + start;
+            if (this.glyphs[base] === ' ') { start++; continue; }
+            const color = this.colors[base];
+            let end = start + 1;
+            while (end < this.cols && this.colors[y * this.cols + end] === color && this.glyphs[y * this.cols + end] !== ' ') end++;
+            ctx.fillStyle = color;
+            // Explicit cell positions keep the grid aligned across font fallbacks.
+            for (let x = start; x < end; x++) ctx.fillText(this.glyphs[y * this.cols + x], x * this.cw, y * this.ch);
+            start = end;
+          }
+        }
+      }
+
+      frame(now) {
+        const elapsed = this.lastFrame ? Math.min((now - this.lastFrame) / 1000, .1) : 0;
+        this.lastFrame = now;
+        if (!this.paused && !document.hidden) {
+          this.elapsed += elapsed;
+          if (this.elapsed >= .05) {
+            const dt = this.elapsed;
+            this.elapsed = 0;
+            this.update(dt * settings.speed);
+            this.draw();
+          }
+        }
+        requestAnimationFrame(this.frame);
+      }
+    }
+
+    applyPageSettings();
+    const battle = new Battle(document.getElementById('battle'));
+    const pause = document.getElementById('pause');
+    function syncPause() {
+      pause.textContent = battle.paused ? 'Play' : 'Pause';
+      pause.setAttribute('aria-label', battle.paused ? 'Play battle' : 'Pause battle');
+    }
+    syncPause();
+    pause.addEventListener('click', () => { battle.paused = !battle.paused; syncPause(); });
+    document.getElementById('replay').addEventListener('click', () => { battle.reset(); battle.elapsed = 0; });
+    const paletteButtons = [...document.querySelectorAll('[data-palette]')];
+    function applyPalette() {
+      battle.mode = settings.palette;
+      paletteButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.palette === battle.mode)));
+    }
+    applyPalette();
+    paletteButtons.forEach(button => button.addEventListener('click', () => {
+      settings.palette = button.dataset.palette;
+      applyPalette();
+      battle.draw();
+      saveSettings();
+    }));
+
+    const refreshControls = [];
+    let pendingSettingsFrame = 0;
+    function refreshSettings() {
+      applyPageSettings();
+      if (!pendingSettingsFrame) pendingSettingsFrame = requestAnimationFrame(() => {
+        pendingSettingsFrame = 0;
+        battle.resize();
+      });
+    }
+    function addControl(group, name, input) {
+      const label = document.createElement('label');
+      label.append(name, input);
+      document.getElementById(group + '-settings').append(label);
+      return label;
+    }
+    for (const [key, name, min, max, step, , unit] of sliders) {
+      const input = document.createElement('input');
+      input.type = 'range';
+      input.min = min;
+      input.max = max;
+      input.step = step;
+      const label = addControl(key.startsWith('page') ? 'type' : 'scene', name, input);
+      const output = document.createElement('output');
+      output.setAttribute('aria-hidden', 'true');
+      label.insertBefore(output, input);
+      input.setAttribute('aria-label', name);
+      const sync = () => {
+        input.value = settings[key];
+        output.value = settings[key] === 0 ? 'Auto' : settings[key] + unit;
+        input.setAttribute('aria-valuetext', output.value);
+      };
+      refreshControls.push(sync);
+      sync();
+      input.addEventListener('input', () => {
+        settings[key] = input.valueAsNumber;
+        sync();
+        refreshSettings();
+        saveSettings();
+      });
+    }
+    for (const [key, options] of Object.entries(fonts)) {
+      const input = document.createElement('select');
+      for (const option of options) input.add(new Option(option, option));
+      addControl(key === 'asciiFont' ? 'scene' : 'type', key === 'asciiFont' ? 'ASCII font' : 'Page font', input);
+      const sync = () => { input.value = settings[key]; };
+      refreshControls.push(sync);
+      sync();
+      input.addEventListener('change', () => {
+        settings[key] = input.value;
+        refreshSettings();
+        saveSettings();
+      });
+    }
+    document.getElementById('reset-settings').addEventListener('click', () => {
+      Object.assign(settings, defaults);
+      refreshControls.forEach(sync => sync());
+      applyPalette();
+      refreshSettings();
+      saveSettings();
+    });
+
+    const tabs = [...document.querySelectorAll('[role="tab"]')];
+    function selectTab(id, updateURL) {
+      const current = tabs.find(t => t.getAttribute('aria-controls') === id) || tabs[0];
+      tabs.forEach(tab => {
+        const selected = tab === current;
+        tab.setAttribute('aria-selected', String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        document.getElementById(tab.getAttribute('aria-controls')).hidden = !selected;
+      });
+      if (updateURL && location.hash !== '#' + current.getAttribute('aria-controls')) {
+        history.pushState(null, '', '#' + current.getAttribute('aria-controls'));
+      }
+    }
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => selectTab(tab.getAttribute('aria-controls'), true));
+      tab.addEventListener('keydown', event => {
+        let index = i;
+        if (event.key === 'ArrowRight') index = (i + 1) % tabs.length;
+        else if (event.key === 'ArrowLeft') index = (i + tabs.length - 1) % tabs.length;
+        else if (event.key === 'Home') index = 0;
+        else if (event.key === 'End') index = tabs.length - 1;
+        else return;
+        event.preventDefault();
+        tabs[index].focus();
+        selectTab(tabs[index].getAttribute('aria-controls'), true);
+      });
+    });
+    window.addEventListener('popstate', () => selectTab(location.hash.slice(1), false));
+    window.addEventListener('hashchange', () => selectTab(location.hash.slice(1), false));
+    document.addEventListener('visibilitychange', () => { battle.lastFrame = 0; battle.elapsed = 0; });
+    selectTab(location.hash.slice(1), false);
+  })();
+  </script>
 </body>
 </html>
