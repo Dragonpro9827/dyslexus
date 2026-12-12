@@ -320,9 +320,12 @@
   box.replaceChildren(label);
   const mount=()=>{if(box.isConnected&&label.isConnected)window.mountBook(box,b,{cover:covers(b),back:[getArt(b,'back')],spine:[b.images?.spine&&getArt(b,'spine'),url(b.spineChoice?.url),b.p?.src,getArt(b,'spine')]},el)};
   if(!renderer)renderer=new Promise((resolve,reject)=>{
-    const script=el('script');script.src='assets/book-3d.js';script.onload=resolve;script.onerror=reject;document.head.append(script);
+    const script=el('script');script.src='assets/book-3d.js?v=books-3d-2';script.onload=resolve;script.onerror=reject;document.head.append(script);
   });
-  renderer.then(mount).catch(()=>{renderer=null;const src=covers(b)[0];if(src)photo(label,src)});
+  renderer.then(mount).catch(()=>{renderer=null;
+    if(!box.isConnected)return;
+    box.dispose?.();box.replaceChildren(label);
+    const src=covers(b)[0];if(src)photo(label,src)});
  }
  function open(n,origin){
   if(!books.length)return;

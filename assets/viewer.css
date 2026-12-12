@@ -14,24 +14,38 @@ summary{cursor:pointer}
 #library .dx-dialog{width:min(1040px,96vw);max-height:94dvh;border-radius:14px;background:#14181c;scrollbar-width:thin;overscroll-behavior:contain}
 #library .dx-sheet{background:radial-gradient(ellipse at 22% 33%,color-mix(in srgb,var(--tone) 24%,transparent),transparent 58%),#15191dfc}
 #library .dx-details{grid-template-columns:54% minmax(0,1fr);padding:32px 48px 27px 22px;gap:28px;touch-action:auto}
-#library .dx-jacket{position:sticky;top:0;align-self:start;display:block;width:100%;text-align:center;min-height:200px}
-#library .dx-stage{display:grid;place-items:center;position:relative;cursor:grab;height:clamp(280px,54dvh,520px);overflow:hidden;touch-action:none;user-select:none;perspective:1200px;isolation:isolate}
+#library .dx-jacket{position:sticky;top:0;align-self:start;display:block;width:100%;justify-items:stretch;text-align:center;min-height:200px}
+/* Children of the stage are absolute, so centering a shrink-to-fit stage gives it zero width. */
+#library .dx-jacket .dx-stage{width:100%;min-width:0;justify-self:stretch}
+#library .dx-stage{display:grid;place-items:center;position:relative;cursor:grab;height:clamp(280px,54vh,520px);height:clamp(280px,54dvh,520px);overflow:hidden;touch-action:none;user-select:none;perspective:1200px;isolation:isolate}
 #library .dx-stage:active{cursor:grabbing}
-#library .dx-stage:before{content:'';position:absolute;bottom:2%;left:18%;right:18%;height:13%;background:radial-gradient(closest-side,#0406099e,transparent);filter:blur(6px);z-index:-1}
-#library .dx-stage>canvas{display:block;width:100%;height:100%;position:absolute}
+#library .dx-stage:before{content:'';position:absolute;bottom:2%;left:13%;right:13%;height:14%;background:radial-gradient(closest-side,#020306cc,transparent);filter:blur(7px);pointer-events:none}
+#library .dx-stage>canvas{display:block;width:100%;height:100%;position:absolute;inset:0;margin:auto}
+#library .dx-stage:focus-visible{outline:2px solid var(--accent);outline-offset:-3px;border-radius:10px}
+#library .dx-stage>canvas:not(.dx-flat){filter:drop-shadow(6px 12px 12px #0005)}
 #library .dx-stage>canvas.dx-flat{width:auto;height:auto;max-height:90%;max-width:90%;box-shadow:0 12px 30px #0007}
 #library .dx-object{height:0;width:0;transform-style:preserve-3d;perspective:none;position:absolute;left:50%;top:50%}
-.dx-object canvas{position:absolute;top:0;left:0;backface-visibility:hidden}
+#library .dx-object canvas{display:block;position:absolute;top:0;left:0;font:inherit;max-width:none;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 #library .dx-jacket.expanded{position:fixed;inset:0;background:#111417;z-index:8;display:flex;flex-direction:column;justify-content:center;align-items:center}
 #library .expanded .dx-stage{width:100%;height:calc(100dvh - 135px)}
 #library .dx-faces,#library .dx-volumes{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px;font-size:13px}
 #library .dx-faces button,#library .dx-volumes button{padding:0 9px;color:#c5ceda;min-height:40px}
 #library .dx-faces button[aria-pressed=true],#library .dx-volumes [aria-current]{background:#ffffff12;color:white;opacity:1}
+#library .dx-dialog .dx-faces{width:fit-content;max-width:100%;margin:0 auto 6px;padding:3px;border:1px solid #ffffff16;border-radius:11px;background:#0c10145c}
+#library .dx-dialog .dx-faces button{font:500 13px/1.2 system-ui;min-height:36px;border-radius:7px}
+#library .dx-dialog .dx-faces button[aria-pressed=true]{background:#e2edff21;color:#f6f9ff}
+#library .dx-dialog .dx-faces button[hidden]{display:none}
+#library .dx-dialog .dx-faces button[aria-label^="Zoom"]{font-size:18px}
+#library .dx-dialog .dx-faces button[aria-label="Full screen"]{font-size:17px}
 #library .dx-hint{display:block;height:24px;color:#a6afb9;font-size:12px;padding-top:4px}
 #library .dx-info{font-size:15px;line-height:1.55}
 #library .dx-info h3{font-size:clamp(24px,2.4vw,36px);line-height:1.14;margin:6px 0 8px;letter-spacing:-.032em}
 #library .dx-info .dx-text{color:var(--accent);font-size:14px;min-height:32px;justify-content:start;text-align:left}
-#library .dx-info>.dx-text:first-child{font-size:13px}
+#library .dx-dialog .dx-info>.dx-text:first-child{font:600 12px/1.4 system-ui;letter-spacing:.07em;color:var(--accent);text-transform:uppercase}
+#library .dx-info>h3+.dx-text{color:#c4cbd3;font-size:16px}
+#library .dx-info>.dx-links .dx-text{border:1px solid #ffffff18;padding:7px 12px;background:#ffffff06;font-size:13px}
+#library .dx-info>.dx-links .dx-text:hover{background:#ffffff12}
+#library .dx-info .dx-volumes button[aria-current]{background:#a5bfe32b;opacity:1;color:#e3efff}
 #library .dx-status{font-size:14px;color:#e3c18f}
 #library .dx-review{white-space:pre-wrap}
 #library .dx-info details{margin-top:16px;border-top:1px solid #ffffff1a;padding-top:14px;font-size:14px}
@@ -52,7 +66,7 @@ summary{cursor:pointer}
  #library .dx-search{gap:3px}
  #library .dx-options{gap:6px}
  #library .dx-faces{gap:0}
- #library .dx-faces button{min-width:30px;padding:0 6px;min-height:44px}
+ #library .dx-dialog .dx-faces button{min-width:29px;padding:0 5px;min-height:42px;font-size:12px}
  #library .dx-close{top:4px;right:4px;min-height:44px;min-width:44px}
  #library .dx-foot button{min-height:44px}
  #library .dx-list button{min-height:52px}

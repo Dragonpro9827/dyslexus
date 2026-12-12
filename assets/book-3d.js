@@ -16,7 +16,7 @@
   const program=gl.createProgram();
   gl.attachShader(program,shader(gl.VERTEX_SHADER,`
    attribute vec3 p;attribute vec2 uv;uniform vec2 rot,scale;uniform vec3 normal;
-   varying vec2 coord;varying float light;
+   varying mediump vec2 coord;varying mediump float light;
    vec3 turn(vec3 v){
     float c=cos(rot.x),s=sin(rot.x),a=cos(rot.y),b=sin(rot.y);
     vec3 q=vec3(c*v.x+s*v.z,v.y,-s*v.x+c*v.z);
@@ -24,12 +24,12 @@
    }
    void main(){
     vec3 q=turn(p);vec3 n=turn(normal);
-    gl_Position=vec4(q.xy*scale,-q.z*.6,1.-q.z*.31);
-    light=.78+.30*max(0.,dot(n,normalize(vec3(-.5,.7,1.))));
+    gl_Position=vec4(q.xy*scale,-q.z*.6,1.-q.z*.23);
+    light=.70+.37*max(0.,dot(n,normalize(vec3(.24,.62,1.))));
     coord=uv;
    }`));
   gl.attachShader(program,shader(gl.FRAGMENT_SHADER,`
-   precision mediump float;uniform sampler2D face;varying vec2 coord;varying float light;
+   precision mediump float;uniform sampler2D face;varying mediump vec2 coord;varying mediump float light;
    void main(){vec4 c=texture2D(face,coord);gl_FragColor=vec4(c.rgb*light,c.a);}`));
   gl.linkProgram(program);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('Renderer unavailable');
@@ -71,14 +71,15 @@
   const W=Math.min(1.05,Math.max(.38,b.widthMm/(b.heightMm||210)||.65));
   const D=Math.min(.38,Math.max(.047,b.thicknessMm/(b.heightMm||210)||b.p?.ratio||b.spineChoice?.ratio||b.pages*.00024||.128));
   const board=hard?.013:.004,inset=hard?.014:.004;
-  let x=22,y=-9,z=1,face='cover',flat=false,disposed=false,raf=0,vx=0,vy=0,mode='gl',lastTap=0;
+  const initialYaw=35,initialTilt=19;
+  const fallback=window.CSS?.supports?.('transform-style','preserve-3d')?'css':'flat';
+  let x=initialYaw,y=initialTilt,z=1,face='cover',flat=false,disposed=false,raf=0,vx=0,vy=0,mode='gl',lastTap=0;
   let parts=[],surfaces={},photos={},pointers=new Map(),moving=false;
   const artNames={cover:'Front',spine:'Spine',back:'Back'};
   const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
   try{
-   if(location.protocol==='file:'&&CSS.supports('transform-style','preserve-3d'))mode='css';
-   else if(!renderer())mode='flat';
-  }catch{mode='flat'}
+   if(location.protocol==='file:'||!renderer())mode=fallback;
+  }catch{mode=fallback}
   flat=mode==='flat'||document.body.hasAttribute('data-flat');
   if(['Reading','Rereading','Paused'].includes(b.reading?.status))stage.classList.add('bookmark');
   stage.tabIndex=0;stage.setAttribute('role','group');stage.setAttribute('aria-label',b.title+' · arrow keys rotate, plus and minus zoom');
@@ -87,15 +88,22 @@
    const c=el('canvas'),ctx=c.getContext('2d');
    c.width=Math.round(w*1100);c.height=Math.round(h*1100);
    const a=c.width,d=c.height,spine=name==='spine',back=name==='back',pic=photos[name];
+   if(name==='board'||name==='lining'){
+    ctx.fillStyle=b.tone||'#46434a';ctx.fillRect(0,0,a,d);
+    ctx.fillStyle=name==='lining'?'#ffefdbaa':'#0004';ctx.fillRect(0,0,a,d);return c;
+   }
    if(name==='paper'||name==='edge'){
     ctx.fillStyle='#eee4cc';ctx.fillRect(0,0,a,d);
     for(let i=0;i<(name==='paper'?d:a);i+=2){
      ctx.fillStyle='rgba(81,59,38,'+(.08+.18*Math.abs(Math.sin(i*28)))+')';
      name==='paper'?ctx.fillRect(0,i,a,1):ctx.fillRect(i,0,1,d);
     }
+    const grain=ctx.createLinearGradient(0,0,name==='paper'?0:a,name==='paper'?d:0);
+    for(const [p,col] of [[0,'#2f1e1466'],[.08,'#2f1e1411'],[.49,'#fff6e533'],[.91,'#2f1e140a'],[1,'#2f1e1480']])grain.addColorStop(p,col);
+    ctx.fillStyle=grain;ctx.fillRect(0,0,a,d);
     return c;
    }
-   ctx.fillStyle=b.tone;ctx.fillRect(0,0,a,d);
+   ctx.fillStyle=b.tone||'#404b5a';ctx.fillRect(0,0,a,d);
    if(pic){
     const crop=spine&&!b.images?.spine&&b.spineChoice?.crop;
     if(crop)ctx.drawImage(pic,crop.x*pic.width,crop.y*pic.height,crop.width*pic.width,crop.height*pic.height,0,0,a,d);
@@ -131,7 +139,7 @@
   function release(){for(const part of parts)if(part.tex)gpu?.gl.deleteTexture(part.tex);parts=[]}
   function rebuild(){
    release();object.replaceChildren();
-   surfaces={cover:paint('cover',W,1),back:paint('back',W,1),spine:paint('spine',D,1),paper:paint('paper',W,D),edge:paint('edge',D,1)};
+   surfaces={cover:paint('cover',W,1),back:paint('back',W,1),spine:paint('spine',D,1),paper:paint('paper',W,D),edge:paint('edge',D,1),board:paint('board',.04,.04),lining:paint('lining',.04,.04)};
    function plane(name,center,u,v,normal,rotate,w,h){
     const data=[];
     for(const [i,j] of [[0,0],[1,0],[0,1],[1,1]])data.push(...center.map((c,k)=>c+u[k]*(i-.5)+v[k]*(.5-j)),i,j);
@@ -140,14 +148,18 @@
      const side=el('canvas');side.width=surface.width;side.height=surface.height;
      side.getContext('2d').drawImage(surface,0,0);
      side.style.cssText='width:'+w+'em;height:'+h+'em;transform:translate(-50%,-50%) translate3d('+center[0]+'em,'+(-center[1])+'em,'+center[2]+'em) '+rotate;
+     if(name==='spine')side.style.filter='brightness(.83)';
+     if(name==='edge')side.style.filter='brightness(.90)';
      object.append(side);
     }
    }
    for(const sign of [1,-1]){
     plane(sign===1?'cover':'back',[0,0,sign*D/2],[sign*W,0,0],[0,1,0],[0,0,sign],'rotateY('+(sign===1?0:180)+'deg)',W,1);
+    // The boards overhang the page block. Give each exposed inner lip a solid lining.
+    plane('lining',[0,0,sign*(D/2-board)],[W,0,0],[0,1,0],[0,0,-sign],'rotateY('+(sign===1?180:0)+'deg)',W,1);
     plane('paper',[0,sign*(.5-inset),0],[W-inset*2,0,0],[0,0,-sign*(D-board*2)],[0,sign,0],'rotateX('+sign*90+'deg)',W-inset*2,D-board*2);
-    plane('edge',[W/2,0,sign*(D-board)/2],[0,0,-board],[0,1,0],[1,0,0],'rotateY(90deg)',board,1);
-    for(const top of [-1,1])plane('spine',[0,top*.5,sign*(D-board)/2],[W,0,0],[0,0,board],[0,top,0],'rotateX('+top*90+'deg)',W,board);
+    plane('board',[W/2,0,sign*(D-board)/2],[0,0,-board],[0,1,0],[1,0,0],'rotateY(90deg)',board,1);
+    for(const top of [-1,1])plane('board',[0,top*.5,sign*(D-board)/2],[W,0,0],[0,0,board],[0,top,0],'rotateX('+top*90+'deg)',W,board);
    }
    plane('spine',[-W/2,0,0],[0,0,D],[0,1,0],[-1,0,0],'rotateY(-90deg)',D,1);
    plane('edge',[W/2-inset,0,0],[0,0,-(D-board*2)],[0,1-inset*2,0],[1,0,0],'rotateY(90deg)',D-board*2,1-inset*2);
@@ -156,26 +168,29 @@
   function render(){
    if(disposed)return;
    const w=stage.clientWidth,h=stage.clientHeight;
+   const size=Math.min(w*1.04,h*.79);
+   stage.dataset.view=flat?'flat':mode;
    const content=flat?surfaces[face]:mode==='gl'?canvas:object;
    if(content!==stage.firstChild)stage.replaceChildren(content);
    if(flat){content.style.transform='scale('+z+')';content.className='dx-flat'}
    else if(mode==='gl'&&w&&h){
-    try{gpu.draw(parts,x,y,z,w,h)}catch{mode='css';rebuild();return}
+    try{gpu.draw(parts,x,y,z,w,h)}catch{useFallback();return}
    }else{
-    object.style.fontSize=Math.min(w*1.04,h*.79)+'px';
-    object.style.transform='scale('+z+') rotateX('+y+'deg) rotateY('+x+'deg)';
+    stage.style.perspective=Math.round(size/.23)+'px';
+    object.style.fontSize=size+'px';
+    object.style.transform='scale('+z+') rotateX('+(-y)+'deg) rotateY('+x+'deg)';
    }
-   stage.setAttribute('aria-label',b.title+' · '+artNames[face]+(photos[face]?' photograph':' placeholder')+' · '+Math.round(z*100)+'%');
-   hint.textContent=flat?(photos[face]?'Photograph':'Placeholder'):(moving?'': 'Drag to rotate  ·  Double-click to zoom');
+   stage.setAttribute('aria-label',b.title+' · '+(flat?'Flat':'3D')+' · '+artNames[face]+(photos[face]?' photograph':' placeholder')+' · '+Math.round(z*100)+'%');
+   hint.textContent=flat?(photos[face]?'Photograph':'Placeholder'):(moving?'': '3D  ·  Drag to rotate  ·  Double-click to zoom');
    for(const btn of tools.querySelectorAll('[data-face]'))btn.setAttribute('aria-pressed',String(btn.dataset.face===face));
   }
-  function stop(){cancelAnimationFrame(raf);raf=0;vx=vy=0}
+  function stop(){moving=false;cancelAnimationFrame(raf);raf=0;vx=vy=0}
   function preset(name,angle){
    stop();face=name;z=1;
    const from=x,tilt=y,target=angle+360*Math.round((x-angle)/360),started=performance.now();
    function step(now){
     const t=reduced.matches||flat?1:1-Math.pow(1-Math.min(1,(now-started)/340),3);
-    x=from+(target-from)*t;y=tilt+((angle===22?-9:0)-tilt)*t;render();
+    x=from+(target-from)*t;y=tilt+((angle===initialYaw?initialTilt:0)-tilt)*t;render();
     if(t<1)raf=requestAnimationFrame(step);
    }
    step(started);
@@ -185,9 +200,14 @@
    const a=el('button','',label);a.title=title;a.setAttribute('aria-label',title);a.onclick=fn;tools.append(a);return a;
   }
   for(const [k,angle] of [['cover',0],['spine',90],['back',180]])button(artNames[k],artNames[k],()=>preset(k,angle)).dataset.face=k;
-  button('Reset','Reset',()=>preset('cover',22));
+  button('Reset','Reset',()=>preset('cover',initialYaw));
   button('−','Zoom out',()=>zoom(z-.2));button('+','Zoom in',()=>zoom(z+.2));
-  const toggle=button('Flat','Switch between flat and 3D',()=>{stop();flat=!flat;toggle.textContent=flat?'3D':'Flat';render()});
+  const toggle=button('Flat','Switch between flat and 3D',()=>{
+   stop();flat=!flat;toggle.textContent=flat?'3D':'Flat';
+   if(!flat&&face==='cover')preset('cover',initialYaw);
+   else if(!flat)preset(face,face==='spine'?90:180);
+   else render();
+  });
   toggle.hidden=mode==='flat';toggle.textContent=flat?'3D':'Flat';
   button('⛶','Full screen',()=>{
    box.classList.toggle('expanded');render();
@@ -220,16 +240,23 @@
    const last=pointers.get(e.pointerId);pointers.delete(e.pointerId);
    if(pointers.size||!last)return;
    if(!moved){if(e.timeStamp-lastTap<340&&lastTap)zoom(z>1?1:1.55);lastTap=e.timeStamp;return}
+   moving=false;render();
    if(!reduced.matches&&e.timeStamp-last.timeStamp<65&&!flat){
     const tick=()=>{x+=vx*=.81;y=clamp(y+(vy*=.81),-88,88);render();if(Math.abs(vx)+Math.abs(vy)>.12)raf=requestAnimationFrame(tick)};
     raf=requestAnimationFrame(tick);
    }
   };
-  canvas.onwebglcontextlost=e=>{e.preventDefault();stop();flat=true;toggle.hidden=true;render()};
+  function useFallback(){
+   if(disposed||mode!=='gl')return;
+   stop();mode=fallback;
+   if(mode==='flat'){flat=true;toggle.hidden=true}
+   rebuild();
+  }
+  canvas.onwebglcontextlost=e=>{e.preventDefault();gpu=null;useFallback()};
   const observer=new ResizeObserver(render);observer.observe(stage);
   box.dispose=()=>{document.removeEventListener('keydown',escape,true);disposed=true;observer.disconnect();stop();release();canvas.onwebglcontextlost=null};
   rebuild();
-  if(!reduced.matches&&!flat){x=78;preset('cover',22)}
+  if(!reduced.matches&&!flat){x=78;preset('cover',initialYaw)}
   for(const name of Object.keys(artNames)){
    const queue=urls[name].filter(Boolean);
    function next(cors=true){
@@ -240,8 +267,8 @@
     img.onload=()=>{
      if(disposed)return;
      if(img.width<5||img.height<30){queue.shift();return next()}
-     if(!cors&&mode==='gl')mode='css';
-     photos[name]=img;rebuild();
+     photos[name]=img;
+     if(!cors&&mode==='gl')useFallback();else rebuild();
     };
     img.src=queue[0];
    }
