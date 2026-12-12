@@ -1063,7 +1063,7 @@
       frame(now) {
         const elapsed = this.lastFrame ? Math.min((now - this.lastFrame) / 1000, .1) : 0;
         this.lastFrame = now;
-        if (!this.paused && !document.hidden) {
+        if (!this.paused && !this.studioInteracting && !document.hidden) {
           this.elapsed += elapsed;
           if (this.elapsed >= 1 / 30) {
             const dt = this.elapsed;
@@ -1087,6 +1087,7 @@
       battle.paused = !event.detail || matchMedia('(prefers-reduced-motion: reduce)').matches;
       syncPause();
     });
+    window.addEventListener('orbit:studio-interaction', event => { battle.studioInteracting = event.detail; });
     pause.addEventListener('click', () => { battle.paused = !battle.paused; syncPause(); });
     document.getElementById('replay').addEventListener('click', () => { battle.reset(); battle.elapsed = 0; });
     const tabs = [...document.querySelectorAll('[role="tab"]')];
@@ -1106,7 +1107,9 @@
       }
     }
     tabs.forEach((tab, i) => {
-      tab.addEventListener('click', () => selectTab(tab.getAttribute('aria-controls'), true));
+      tab.addEventListener('click', () => {
+        if (!tab.isContentEditable) selectTab(tab.getAttribute('aria-controls'), true);
+      });
       tab.addEventListener('keydown', event => {
         let index = i;
         if (event.key === 'ArrowRight') index = (i + 1) % tabs.length;
@@ -1144,7 +1147,7 @@
     const sections = [...document.querySelectorAll('.entry-list')];
     let entries;
     let settings;
-    let previewEntry;
+    const renderedSections = new Map();
     let appliedMotion;
 
     function drawBoard(panel, blocks = []) {
@@ -1154,11 +1157,17 @@
         board.className = 'board';
         panel.querySelector('.entry-list').before(board);
       }
-      if (board.dataset.state === JSON.stringify(blocks)) return;
-      board.dataset.state = JSON.stringify(blocks);
-      board.replaceChildren();
+      const state = JSON.stringify(blocks);
+      if (board.dataset.state === state) return;
+      board.dataset.state = state;
+      const previous = new Map([...board.children].map(node => [node.dataset.key, node]));
+      const seen = new Set();
+      let next = board.firstElementChild;
       for (const block of blocks) {
-        const layer = element('div', undefined, 'layer');
+        const layer = previous.get(block.id) || element('div', undefined, 'layer');
+        previous.delete(block.id);
+        // Older data can contain duplicate IDs. Keep each layer visible.
+        seen.add(layer);
         layer.dataset.key = block.id;
         layer.style.left = block.x + '%';
         layer.style.top = block.y + 'px';
@@ -1167,23 +1176,41 @@
         layer.style.fontSize = block.size + 'px';
         layer.style.color = block.color;
         const url = safeURL(block.url);
-        if (block.kind === 'image' && url) layer.append(image(url, block.text));
-        else {
-          const label = element(block.kind === 'code' ? 'pre' : block.kind === 'link' && url ? 'a' : 'div', block.text);
-          label.className = 'layer-text';
-          if (label.tagName === 'A') label.href = url;
-          layer.append(label);
+        const tag = block.kind === 'image' && url ? 'IMG' : block.kind === 'code' ? 'PRE' : block.kind === 'link' && url ? 'A' : 'DIV';
+        let content = layer.firstElementChild;
+        if (content?.tagName !== tag || !content.classList.contains('layer-content')) {
+          const replacement = tag === 'IMG' ? image(url, block.text) : element(tag.toLowerCase(), block.text, 'layer-text');
+          replacement.classList.add('layer-content');
+          if (content?.classList.contains('layer-content')) content.replaceWith(replacement);
+          else layer.prepend(replacement);
+          content = replacement;
         }
-        board.append(layer);
+        if (tag === 'IMG') {
+          if (content.getAttribute('src') !== url) content.src = url;
+          content.alt = block.text || '';
+        } else {
+          setText(content, block.text);
+          if (tag === 'A') content.href = url;
+        }
+        if (layer !== next) board.insertBefore(layer, next);
+        next = layer.nextElementSibling;
       }
-      const measure = () => {
-        board.style.height = blocks.length ? Math.max(...[...board.children].map(node => node.offsetTop + node.offsetHeight)) + 24 + 'px' : '0px';
-      };
+      for (const node of [...board.children]) if (!seen.has(node)) node.remove();
       board.observer?.disconnect();
       board.observer = new ResizeObserver(measure);
       for (const child of board.children) board.observer.observe(child);
       measure();
       if (studio) window.dispatchEvent(new CustomEvent('orbit:board', { detail: board }));
+
+      function measure() {
+        let bottom = 0;
+        for (const node of board.children) bottom = Math.max(bottom, node.offsetTop + node.offsetHeight + 24);
+        board.style.height = bottom + 'px';
+      }
+    }
+
+    function setText(node, value) {
+      if (!node.isContentEditable && node.textContent !== value) node.textContent = value;
     }
 
     function applyDesign(settings) {
@@ -1193,10 +1220,10 @@
       document.body.style.setProperty('--scene-intensity', settings.intensity / 100);
       document.body.style.setProperty('--accent', settings.accent);
       document.title = settings.title;
-      document.querySelector('h1').textContent = settings.title;
+      setText(document.querySelector('.page h1'), settings.title);
       const tagline = document.getElementById('site-tagline');
-      tagline.textContent = settings.tagline;
-      tagline.hidden = !settings.tagline;
+      setText(tagline, settings.tagline);
+      tagline.hidden = !settings.tagline && !tagline.isContentEditable;
       if (appliedMotion !== settings.motion) {
         appliedMotion = settings.motion;
         window.dispatchEvent(new CustomEvent('orbit-motion', { detail: settings.motion }));
@@ -1204,17 +1231,17 @@
       for (const section of sections) {
         const panel = section.closest('[role="tabpanel"]');
         const options = settings.sections[section.dataset.section];
-        document.getElementById(panel.getAttribute('aria-labelledby')).textContent = options.label;
-        panel.querySelector('h2').textContent = options.heading;
+        setText(document.getElementById(panel.getAttribute('aria-labelledby')), options.label);
+        setText(panel.querySelector('h2'), options.heading);
         const intro = panel.querySelector('.section-intro');
-        intro.textContent = options.intro;
-        intro.hidden = !options.intro;
+        setText(intro, options.intro);
+        intro.hidden = !options.intro && !intro.isContentEditable;
         section.dataset.layout = options.layout;
         drawBoard(panel, options.layers);
       }
     }
 
-    const designRequest = fetch(service + '/api/site', { credentials: 'omit' })
+    const designRequest = studio ? Promise.resolve() : fetch(service + '/api/site', { credentials: 'omit' })
       .then(async response => response.ok ? (await response.json()).settings : null)
       .then(value => {
         if (!settings && value) updateDesign(value);
@@ -1417,12 +1444,25 @@
       }
     }
 
-    function entryRow(item, layout) {
+    function renderEntryContent(content, entry, layout) {
+      const design = entry.design || {};
+      const sourceFiles = Array.isArray(entry.files) ? entry.files.filter(file => file.path) : [];
+      const files = sourceFiles.length ? fileBrowser(sourceFiles) : null;
+      content.replaceChildren();
+      content.dataset.template = design.layout || 'article';
+      if (design.layout === 'code' && files) content.append(files);
+      const primaryImage = safeURL(design.cover);
+      if (primaryImage && layout !== 'cards') content.append(image(primaryImage, design.coverAlt));
+      if (entry.body) content.append(element('p', entry.body, 'entry-body'));
+      appendBlocks(content, design.blocks);
+      if (files && design.layout !== 'code') content.append(files);
+    }
+
+    function entryRow(item, layout, draft) {
       const details = element('details', undefined, 'published-entry');
       details.classList.toggle('is-featured', Boolean(item.featured));
       const summary = element('summary', item.title);
       if (item.featured) summary.append(element('span', 'Featured', 'entry-label'));
-      if (item.preview) summary.append(element('span', 'Draft preview', 'entry-label'));
       details.append(summary);
       const cover = safeURL(item.cover);
       if (cover && layout === 'cards') details.append(image(cover, item.coverAlt, 'entry-thumb'));
@@ -1441,22 +1481,12 @@
       let loaded = false;
       let loading = false;
       details.addEventListener('toggle', async () => {
-        if (!details.open || loaded || loading) return;
+        if (draft || !details.open || loaded || loading) return;
         loading = true;
         content.replaceChildren(element('p', 'Loading…'));
         try {
-          const entry = item.preview || await read('/' + item.id);
-          const design = entry.design || {};
-          const sourceFiles = Array.isArray(entry.files) ? entry.files.filter(file => file.path) : [];
-          const files = sourceFiles.length ? fileBrowser(sourceFiles) : null;
-          content.replaceChildren();
-          content.dataset.template = design.layout || 'article';
-          if (design.layout === 'code' && files) content.append(files);
-          const primaryImage = safeURL(design.cover);
-          if (primaryImage && layout !== 'cards') content.append(image(primaryImage, design.coverAlt));
-          if (entry.body) content.append(element('p', entry.body, 'entry-body'));
-          appendBlocks(content, design.blocks);
-          if (files && design.layout !== 'code') content.append(files);
+          const entry = await read('/' + item.id);
+          renderEntryContent(content, entry, layout);
           loaded = true;
         } catch {
           content.replaceChildren(element('p', 'Could not load this entry. Close and reopen it to retry.'));
@@ -1464,7 +1494,7 @@
           loading = false;
         }
       });
-      if (!studio) return details;
+      if (!studio || draft) return details;
       const shell = element('div', undefined, 'studio-entry');
       shell.dataset.entryId = item.id;
       const edit = element('button', 'Edit', 'studio-entry-action');
@@ -1487,39 +1517,32 @@
       const id = section.dataset.section;
       const options = settings?.sections[id];
       let items = entries.filter(entry => entry.section === id && ID.test(entry.id));
-      if (previewEntry) {
-        items = items.filter(item => item.id !== previewEntry.id);
-        if (previewEntry.section === id) {
-          const { design = {}, title, summary, id: entryId } = previewEntry;
-          items.unshift({ id: entryId, title: title || 'Untitled draft', summary,
-            featured: design.featured, position: design.order, cover: design.cover, coverAlt: design.coverAlt,
-            tags: design.tags, preview: previewEntry });
-        }
-      }
+      renderedSections.set(id, [options?.layout, options?.sort]);
       if (!items.length) {
         section.replaceChildren(element('p', 'Nothing published here yet.'));
+        if (studio) window.dispatchEvent(new CustomEvent('orbit:entries-rendered', { detail: id }));
         return;
       }
       const open = studio ? new Set([...section.querySelectorAll('.studio-entry')]
         .filter(row => row.querySelector('details').open).map(row => row.dataset.entryId)) : new Set();
       const rows = orderEntries(items, options?.sort).map(item => {
         const row = entryRow(item, options?.layout);
-        if (item.preview || open.has(item.id)) (studio ? row.querySelector('details') : row).open = true;
+        if (open.has(item.id)) (studio ? row.querySelector('details') : row).open = true;
         return row;
       });
       section.replaceChildren(...rows);
       if (options?.layout === 'open' && !open.size) (studio ? rows[0].querySelector('details') : rows[0]).open = true;
+      if (studio) window.dispatchEvent(new CustomEvent('orbit:entries-rendered', { detail: id }));
     }
 
     function updateDesign(next) {
-      const old = settings;
       settings = next;
       applyDesign(settings);
       for (const section of sections) {
         const key = section.dataset.section;
-        const before = old?.sections[key];
+        const before = renderedSections.get(key);
         const after = settings.sections[key];
-        if (!before || before.layout !== after.layout || before.sort !== after.sort) renderSection(section);
+        if (!before || before[0] !== after.layout || before[1] !== after.sort) renderSection(section);
       }
     }
 
@@ -1532,25 +1555,28 @@
     if (studio) {
       for (const section of sections) {
         const heading = section.closest('[role="tabpanel"]').querySelector('h2');
-        const editSection = element('button', 'Edit section', 'studio-section-action');
+        const editSection = element('button', '⋯', 'studio-section-action');
+        editSection.setAttribute('aria-label', 'Section settings');
+        editSection.setAttribute('aria-controls', 'section-menu');
+        editSection.setAttribute('aria-expanded', 'false');
         editSection.type = 'button';
         editSection.addEventListener('click', () => window.dispatchEvent(new CustomEvent('orbit:edit-section', {
-          detail: section.dataset.section
+          detail: editSection
         })));
         heading.after(editSection);
       }
       window.addEventListener('orbit:design-preview', event => updateDesign(event.detail));
       window.addEventListener('orbit:entry-preview', event => {
-        const previous = previewEntry;
-        previewEntry = event.detail;
-        const changed = new Set([previous?.section, previewEntry?.section]);
-        for (const draft of [previous, previewEntry]) {
-          if (draft) changed.add(entries?.find(item => item.id === draft.id)?.section);
-        }
-        sections.filter(section => changed.has(section.dataset.section)).forEach(renderSection);
-        if (previewEntry && document.getElementById(previewEntry.section)?.hidden) {
-          document.getElementById('tab-' + previewEntry.section)?.click();
-        }
+        const target = document.getElementById('entry-preview');
+        const entry = event.detail;
+        target.replaceChildren();
+        if (!entry) return;
+        const design = entry.design || {};
+        const layout = settings?.sections[entry.section]?.layout;
+        const row = entryRow({ ...entry, ...design, title: entry.title || 'Untitled entry' }, layout, true);
+        renderEntryContent(row.querySelector('.entry-content'), entry, layout);
+        row.open = true;
+        target.append(row);
       });
       window.addEventListener('orbit:published', () => refreshEntries().catch(() => {}));
     }
