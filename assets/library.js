@@ -51,6 +51,7 @@
  function report(){if(!$('report').hidden)window.shelfStats($('report'),all,el)}
  for(const [toggle,target] of [['stats','report'],['filter','options']]) $(toggle).onclick=()=>{
   const panel=$(target);panel.hidden=!panel.hidden;
+  if(target==='options'&&panel.hidden){$('report').hidden=true;$('stats').setAttribute('aria-expanded','false')}
   $(toggle).setAttribute('aria-expanded',String(!panel.hidden));report();
  };
  $('surprise').onclick=()=>{if(books.length)open(Math.floor(Math.random()*books.length))};
@@ -110,26 +111,50 @@
   if(!src.startsWith('data:'))img.loading='lazy';
   img.src=src;
  }
+ // A crop is specific to the source photograph. Bundled and uploaded spines
+ // already contain a single book, even when the previous image was a box set.
+ function spineSources(b,small=false){
+  const sources=[];
+  function add(src,crop){
+   if(!src||sources.some(s=>s.src===src))return;
+   const valid=crop&&[crop.x,crop.y,crop.width,crop.height].every(Number.isFinite)&&
+    crop.x>=0&&crop.y>=0&&crop.width>0&&crop.height>0&&crop.x+crop.width<=1.002&&crop.y+crop.height<=1.002;
+   sources.push({src,crop:valid?crop:null});
+  }
+  if(small)add(getArt(b,'thumb'));
+  if(b.images?.spine)add(getArt(b,'spine'));
+  add(url(b.spineChoice?.url),b.spineChoice?.crop);
+  add(b.p?.src);
+  add(getArt(b,'spine'));
+  if(!small){
+   const displayed=cache.get(b.id)?.querySelector('img.loaded');
+   const displayedURL=displayed?.getAttribute?.('src');
+   // Reuse a successful fallback instead of retrying a broken remote URL.
+   // Keep the full resolution upload ahead of its shelf thumbnail.
+   const i=sources.findIndex(a=>a.src===displayedURL);
+   if(i>0&&!b.images?.spine)sources.unshift(...sources.splice(i,1));
+  }
+  return sources;
+ }
  function make(b){
   const btn=el('button','spine');btn.type='button';btn.dataset.book=b.id;
   btn.setAttribute('aria-haspopup','dialog');btn.setAttribute('aria-label',[b.title,b.author,b.publisher].filter(Boolean).join(' · '));
   btn.style.setProperty('--tone',b.tone);btn.style.setProperty('--height',b.height);
-  const chosen=getArt(b,'thumb')||(b.images?.spine?getArt(b,'spine'):url(b.spineChoice?.url)),ratio=(b.thicknessMm/(b.heightMm||210))||Number(b.spineChoice?.ratio)||b.p?.ratio||.14;
+  const ratio=(b.thicknessMm/(b.heightMm||210))||Number(b.spineChoice?.ratio)||b.p?.ratio||.14;
   const width=r=>btn.style.setProperty('--width',clamp(r,.054,.31)*b.height);
   width(ratio);
   btn.append(el('span','',b.title));
   
-  const remote=chosen||getArt(b,'spine');
-  const src=chosen||b.p?.src||remote;
-  if(src){
+  const sources=spineSources(b,true);
+  if(sources.length){
    btn.loadPhoto=()=>{
-    photo(btn,src,chosen&&!b.images?.spine?b.spineChoice?.crop:null);
-    const img=btn.querySelector('img');
-    img.onerror=()=>{
-     img.remove();
-     const fallback=src===remote?b.p?.src:src===chosen?b.p?.src||getArt(b,'spine'):remote;
-     if(fallback&&fallback!==src)photo(btn,fallback);
+    const load=i=>{
+     const source=sources[i];if(!source)return;
+     photo(btn,source.src,source.crop);
+     const img=btn.querySelector('img');
+     img.onerror=()=>{img.remove();load(i+1)};
     };
+    load(0);
    };
    observer.observe(btn);
   }
@@ -224,7 +249,7 @@
   if(sort.value)books.sort((a,b)=>sort.value==='position'?(a.position??Infinity)-(b.position??Infinity):['title','tone'].includes(sort.value)?compare(a[sort.value],b[sort.value]):(b[sort.value]||0)-(a[sort.value]||0));
   const exact=b=>Number(norm(b.title)===norm(search.value)||!!b.isbn&&b.isbn===terms.join(''));
   if(terms.length)books.sort((a,b)=>exact(b)-exact(a));
-  $('filter').textContent=filter.value||facet.value||sort.value?'Filter •':'Filter';
+  $('filter').textContent=filter.value||facet.value||sort.value?'Options •':'Options';
   const found=!!books.length;
   $('layout').hidden=!all.length;$('none').hidden=found;$('display').hidden=listing||!found;
   $('list').hidden=!listing||!found;
@@ -313,14 +338,15 @@
   }
   return [...new Set(urls.filter(Boolean))];
  }
+ const pager=$('foot');
  let preloadTimer;
  let renderer;
  function model(box,b){
   const label=el('div','typecover');label.append(el('span','',b.title),el('small','',b.author||b.publisher));
   box.replaceChildren(label);
-  const mount=()=>{if(box.isConnected&&label.isConnected)window.mountBook(box,b,{cover:covers(b),back:[getArt(b,'back')],spine:[b.images?.spine&&getArt(b,'spine'),url(b.spineChoice?.url),b.p?.src,getArt(b,'spine')]},el)};
+  const mount=()=>{if(box.isConnected&&label.isConnected)window.mountBook(box,b,{cover:covers(b),back:[getArt(b,'back')],spine:spineSources(b)},el)};
   if(!renderer)renderer=new Promise((resolve,reject)=>{
-    const script=el('script');script.src='assets/book-3d.js?v=books-3d-3';script.onload=resolve;script.onerror=reject;document.head.append(script);
+    const script=el('script');script.src='assets/book-3d.js?v=shelf-4';script.onload=resolve;script.onerror=reject;document.head.append(script);
   });
   renderer.then(mount).catch(()=>{renderer=null;
     if(!box.isConnected)return;
@@ -331,6 +357,7 @@
   if(!books.length)return;
   stopCoast();
   const before=current,first=!dialog.open;
+  const active=document.activeElement,wasPaging=pager.contains?.(active);
   if(first)opener=origin||document.activeElement;
   current=(n+books.length)%books.length;
   const b=books[current],prev=books[(current+books.length-1)%books.length],next=books[(current+1)%books.length];
@@ -344,7 +371,7 @@
   const info=el('div','info'),cover=el('div','jacket'),details=$('details'),dl=el('dl');
   focusId=b.id;
   const add=(name,value)=>{if(!value)return;const dd=el('dd');dd.append(String(value));dl.append(el('dt','',name),dd);return dd};
-  for(const [field,label] of Object.entries({originalYear:'First published',language:'Language',translator:'Translator',binding:'Binding',artist:'Cover artist',collection:'Collection',genre:'Genre',heightMm:'Height',widthMm:'Width',thicknessMm:'Thickness'}))if(b[field])add(label,b[field]+(field.endsWith('Mm')?' mm':''));add('Publisher',b.publisher);add('Edition',b.year);add('Pages',b.pages);
+  for(const [field,label] of Object.entries({originalYear:'First published',language:'Language',translator:'Translator',binding:'Binding',artist:'Cover artist',collection:'Collection',genre:'Genre',heightMm:'Height',widthMm:'Width',thicknessMm:'Thickness'}))if(b[field])add(label,b[field]+(field.endsWith('Mm')?' mm':''));
   if(b.isbn){
    const dd=add('ISBN',b.isbn),copy=el('button','isbn',b.isbn);
    copy.insertAdjacentHTML('beforeend',icons.copy);copy.title='Copy ISBN';copy.setAttribute('aria-label','Copy ISBN '+b.isbn);
@@ -367,11 +394,16 @@
   window.bookInfo({info,b,books,all,el,open,filterBy,dl,links});
   $('jacket')?.dispose?.();
   $('sheet').style.setProperty('--tone',b.tone);details.replaceChildren(cover,info);
+  if(!studio||document.body.hasAttribute('data-studio-preview'))info.append(pager);
+  else $('sheet').append(pager);
+  pager.hidden=books.length<2;
   $('position').textContent=(current+1)+' / '+books.length;
   for(const [name,book] of [['prev-book',prev],['next-book',next]]){
    const button=$(name);button.querySelector('span').textContent=book.title;button.title=book.title;button.disabled=books.length<2;
   }
   if(first){dialog.showModal();$('close').focus({preventScroll:true})}
+  else if(wasPaging&&!pager.hidden)active.focus({preventScroll:true});
+  else if(!dialog.contains?.(document.activeElement))$('close').focus({preventScroll:true});
   dialog.scrollTop=0;model(cover,b);
   window.dispatchEvent(new CustomEvent('book-focus',{detail:true}));
   if(studio)window.dispatchEvent(new CustomEvent('edit-book',{detail:{info,b,cover}}));
@@ -406,7 +438,7 @@
     else{address.searchParams.delete('book');history.replaceState(null,'',address)}
    }
   }
-  window.dispatchEvent(new CustomEvent('book-focus',{detail:false}));$('jacket')?.dispose?.();clearTimeout(preloadTimer);warm=[];$('details').replaceChildren();
+  window.dispatchEvent(new CustomEvent('book-focus',{detail:false}));$('jacket')?.dispose?.();clearTimeout(preloadTimer);warm=[];$('sheet').append(pager);$('details').replaceChildren();
   if(pending){populate(pending);pending=null}
 
   const i=books.findIndex(b=>b.id===focusId);

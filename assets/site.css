@@ -327,3 +327,40 @@ body .page:has(#library:not([hidden])){width:calc(100% - 36px)}
 #courses{gap:10px}
 #courses button{font-size:13px}
 }
+
+/* A fixed left edge keeps the navigation in place as sections change. */
+@media(min-width:761px){
+ body[data-background] .page{margin-left:clamp(28px,3.8vw,86px);margin-right:auto}
+ body[data-background]:not([data-studio]) .page{padding-top:clamp(46px,8vh,92px)}
+ body[data-background] .scene:after{background:linear-gradient(90deg,#101214fc 0%,#101214f7 38%,#101214df 63%,#10121455 83%,#10121412 100%)}
+ body[data-background] .scene{mask-image:linear-gradient(to right,#0003 0%,#0007 42%,#000 85%)}
+ body h1{font-size:clamp(32px,2.7vw,41px);font-weight:550}
+ body .tabs{margin-top:16px;gap:26px;border-color:#ffffff16}
+ body .tabs button{font-size:14px;padding-block:12px}
+ body .content{padding-block:20px 28px}
+ body .entry-list .published-entry:not([open]) .entry-tags{display:none}
+ body .entry-list .published-entry:not([open]) .entry-summary{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ #library .dx-rail{--h:clamp(195px,min(19vw,32vh),265px)}
+ #library .dx-layout{padding-top:12px}
+ #library .dx-tools{font-size:13px}
+}
+body .site-footer{justify-content:flex-start;gap:20px;margin-top:24px}
+body .site-footer a,body .site-footer .playback button{font-size:12px;color:#929ca6}
+body .site-footer :is(a,button):hover{color:#e2e7ec}
+#library .dx-tools .dx-filter{color:#c5cdd5;margin-right:8px;gap:6px}
+#library .dx-filter::after{content:'';width:5px;height:5px;border-right:1px solid currentColor;border-bottom:1px solid currentColor;transform:translateY(-2px) rotate(45deg)}
+#library .dx-filter[aria-expanded=true]::after{transform:translateY(1px) rotate(225deg)}
+#library .dx-tools .dx-count{order:-1;position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#library .dx-tools:has(input:not(:placeholder-shown)) .dx-count{position:static;clip-path:none;order:0;width:auto;height:auto}
+#library .dx-under{margin-top:0}
+#library .dx-now{color:#a1aab3;font-size:12px}
+#library .dx-rail .dx-spine:hover{box-shadow:0 6px 12px #0005}
+#library .dx-report strong{font-size:16px}
+#library .dx-report{padding:10px 0 16px}
+#library .dx-options{margin:6px 0 12px}
+@media(max-width:760px){
+ body[data-background] .page{margin-inline:18px}
+ body[data-background] .scene::after{background:#101214d9}
+ body .site-footer{margin-top:14px}
+ #library .dx-tools .dx-filter{font-size:13px}
+}

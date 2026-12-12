@@ -14,8 +14,8 @@
       name="orbit-service"
       content="https://dyslexus-orbit-admin.robert-cirlanm.workers.dev"
     />
-    <link rel="stylesheet" href="assets/site.css?v=books-3d-3" />
-  <link rel="stylesheet" href="assets/viewer.css?v=books-3d-3">
+    <link rel="stylesheet" href="assets/site.css?v=shelf-4" />
+  <link rel="stylesheet" href="assets/viewer.css?v=shelf-4">
   </head>
   <body data-background="full">
     <div class="scene">
@@ -31,9 +31,7 @@
         <h1>dyslexus</h1>
         <nav class="header-links" aria-label="Site links">
           <a id="library-in" href="#library">Library</a>
-          <a id="github" href="https://github.com/Dragonpro9827/dyslexus"
-            >GitHub</a
-          >
+          
         </nav>
       </header>
       <p class="identity" id="site-tagline" hidden></p>
@@ -174,8 +172,7 @@
                   autocomplete="off"
                   spellcheck="false"
               /></label>
-              <button class="dx-filter" aria-expanded="false">Filter</button>
-              <button class="dx-stats" aria-expanded="false">Stats</button>
+              <button class="dx-filter" aria-expanded="false">Options</button>
               <span class="dx-count" role="status"></span>
               <button
                 class="dx-index"
@@ -207,6 +204,7 @@
                 <option value="rating">Highest rated</option><option value="heightMm">Height</option><option value="position">Physical order</option>
                 <option value="tone">Colour</option></select>
               <select class="dx-facet" aria-label="Collection and edition filters"></select>
+              <button class="dx-stats" aria-expanded="false">Stats</button>
               <button class="dx-surprise">Surprise me</button><button class="dx-clear">Clear all</button>
             </div>
             <div class="dx-report" hidden></div>
@@ -309,9 +307,21 @@
         </section>
       </main>
       <footer class="site-footer">
+        <a id="github" href="https://github.com/Dragonpro9827/dyslexus"
+            >GitHub</a
+          >
         <div class="controls">
           <div class="playback">
-            <button id="skyToggle" aria-expanded="false">Sky</button>
+            <button id="skyToggle" aria-controls="skyOptions" aria-expanded="false">Sky</button>
+          </div>
+        </div>
+        <a
+          id="admin-in"
+          href="https://dyslexus-orbit-admin.robert-cirlanm.workers.dev/admin"
+          >Admin</a
+        >
+      </footer>
+      <div id="skyOptions" hidden>
             <button type="button" id="pause" aria-label="Pause battle">
               Pause
             </button>
@@ -322,15 +332,7 @@
             >
               Replay
             </button>
-          </div>
-        </div>
-        <a
-          id="admin-in"
-          href="https://dyslexus-orbit-admin.robert-cirlanm.workers.dev/admin"
-          >Admin</a
-        >
-      </footer>
-      <div id="skyOptions" hidden>
+
         <label
           >Brightness
           <input type="range" id="light" min="0" max="100" value="88"
@@ -350,11 +352,11 @@
     </div>
 
     <!-- The public shelf can render on a first visit while the live catalog refreshes. -->
-    <script defer src="assets/navigation.js?v=books-3d-3"></script>
-    <script defer src="assets/statistics.js?v=books-3d-3"></script>
-    <script defer src="assets/book-viewer.js?v=books-3d-3"></script>
-    <script defer src="assets/library.js?v=books-3d-3"></script>
-    <script defer src="assets/space.js?v=books-3d-3"></script>
-    <script defer src="assets/entries.js?v=books-3d-3"></script>
+    <script defer src="assets/navigation.js?v=shelf-4"></script>
+    <script defer src="assets/statistics.js?v=shelf-4"></script>
+    <script defer src="assets/book-viewer.js?v=shelf-4"></script>
+    <script defer src="assets/library.js?v=shelf-4"></script>
+    <script defer src="assets/space.js?v=shelf-4"></script>
+    <script defer src="assets/entries.js?v=shelf-4"></script>
   </body>
 </html>
