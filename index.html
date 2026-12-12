@@ -49,19 +49,6 @@
       .tabs button { text-align: left; width: fit-content; }
     }
     .header-links { display: flex; gap: 16px; align-items: baseline; }
-    #account-button { padding: .2em 0; border: 0; background: transparent; color: var(--text); font-size: .875em; }
-    #account-button:hover { color: #b7ddec; }
-    #signin { width: min(390px, calc(100vw - 32px)); padding: 21px; border: 1px solid #394651; border-radius: 9px; color: var(--text); background: #151a1f; }
-    #signin::backdrop { background: rgb(5 8 12 / 80%); }
-    .signin-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-    .signin-heading h2 { margin: 0; font-size: 1.15rem; }
-    .signin-close { border: 0; background: transparent; color: var(--muted); padding: 0 4px; font-size: 1.45rem; line-height: 1.15; }
-    .signin-option { display: block; width: 100%; padding: 10px 12px; margin: 8px 0; border: 1px solid #3b4a57; border-radius: 4px; background: #1b242c; color: var(--text); text-decoration: none; text-align: left; }
-    .signin-option:hover { background: #25333e; }
-    .signin-option strong, .signin-option span { display: block; }
-    .signin-option strong { font-size: .9rem; }
-    .signin-option span, #signin p { color: #a7b3bf; font-size: .83rem; }
-    .guest-out { border: 0; padding: 6px 0 0; background: transparent; color: var(--muted); font-size: .85rem; }
     .controls { justify-content: flex-end; }
     .published-entry { border-bottom: 1px solid var(--line); padding: 10px 0; }
     .published-entry > summary { cursor: pointer; color: var(--text); overflow-wrap: anywhere; }
@@ -146,6 +133,14 @@
       .tabs { display: flex; gap: 0 .9rem; justify-content: flex-start; }
       .entry-list[data-layout="cards"] { grid-template-columns: 1fr; }
     }
+    .board { position:relative; isolation:isolate; }
+    .layer { position:absolute; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.35; }
+    .layer pre { margin:0; white-space:pre-wrap; font-size:inherit; }
+    .layer img { height:100%; min-height:inherit; object-fit:contain; }
+    @media(max-width:600px) {
+      body:not([data-studio]) .board, body[data-studio-preview] .board { height:auto!important; display:grid; gap:12px; }
+      body:not([data-studio]) .layer, body[data-studio-preview] .layer { position:static; width:100%!important; min-height:0!important; margin-bottom:12px; }
+    }
   </style>
 </head>
 <body data-background="full">
@@ -157,26 +152,12 @@
     <header>
       <h1>dyslexus</h1>
       <nav class="header-links" aria-label="Site links">
-        <button id="account-button" type="button" aria-haspopup="dialog" aria-controls="signin">Sign in</button>
+        <a id="admin-in" href="https://dyslexus-orbit-admin.robert-cirlanm.workers.dev/admin">Admin</a>
         <a href="https://github.com/Dragonpro9827/dyslexus">GitHub</a>
       </nav>
     </header>
     <p class="identity" id="site-tagline" hidden></p>
-    <dialog id="signin" aria-labelledby="signin-title">
-      <div class="signin-heading">
-        <h2 id="signin-title">Sign in</h2>
-        <form method="dialog"><button class="signin-close" aria-label="Close sign-in">×</button></form>
-      </div>
-      <p id="guest-message" hidden>You're browsing as a guest. Published content is read-only.</p>
-      <button id="guest-in" class="signin-option" type="button">
-        <strong>Continue as guest</strong><span>Browse without an account</span>
-      </button>
-      <a id="admin-in" class="signin-option" href="#admin-connection">
-        <strong>Sign in as admin</strong><span>Continue with GitHub</span>
-      </a>
-      <p id="admin-connection" role="status" hidden>Admin sign-in is offline until the owner sets up the service. Guests can still browse.</p>
-      <button id="guest-out" class="guest-out" type="button" hidden>Sign out of guest mode</button>
-    </dialog>
+
 
 
     <div class="controls">
@@ -1117,6 +1098,9 @@
         tab.tabIndex = selected ? 0 : -1;
         document.getElementById(tab.getAttribute('aria-controls')).hidden = !selected;
       });
+      if (document.body.hasAttribute('data-studio')) {
+        window.dispatchEvent(new CustomEvent('orbit:section', { detail: current.getAttribute('aria-controls') }));
+      }
       if (updateURL && location.hash !== '#' + current.getAttribute('aria-controls')) {
         history.pushState(null, '', '#' + current.getAttribute('aria-controls'));
       }
@@ -1145,61 +1129,62 @@
   (() => {
     'use strict';
     const apiConfig = document.querySelector('meta[name="orbit-service"]').content.trim();
-    const accountButton = document.getElementById('account-button');
-    const dialog = document.getElementById('signin');
     const admin = document.getElementById('admin-in');
-    const guestIn = document.getElementById('guest-in');
-    const guestOut = document.getElementById('guest-out');
-    const guestMessage = document.getElementById('guest-message');
-    const connectionMessage = document.getElementById('admin-connection');
-    const guestKey = 'orbit-guest';
-    let guest = false;
-    try { guest = sessionStorage.getItem(guestKey) === '1'; }
-    catch { /* Guest mode still works without browser storage. */ }
-
-    function showAccount() {
-      accountButton.textContent = guest ? 'Guest' : 'Sign in';
-      accountButton.setAttribute('aria-label', guest ? 'Guest account' : 'Sign in');
-      document.getElementById('signin-title').textContent = guest ? 'Guest account' : 'Sign in';
-      guestIn.hidden = guest;
-      guestOut.hidden = !guest;
-      guestMessage.hidden = !guest;
-    }
-
-    function setGuest(isGuest) {
-      guest = isGuest;
-      try {
-        if (guest) sessionStorage.setItem(guestKey, '1');
-        else sessionStorage.removeItem(guestKey);
-      } catch { /* Keep guest mode for the current page if storage is unavailable. */ }
-      showAccount();
-      dialog.close();
-      accountButton.focus();
-    }
-
-    showAccount();
-    accountButton.addEventListener('click', () => {
-      connectionMessage.hidden = true;
-      dialog.showModal();
-    });
-    guestIn.addEventListener('click', () => setGuest(true));
-    guestOut.addEventListener('click', () => setGuest(false));
-    let service;
+    const studio = document.body.hasAttribute('data-studio');
+    let service = studio ? location.origin : undefined;
     try {
-      const url = new URL(apiConfig);
+      const url = new URL(studio ? location.origin : apiConfig);
       if (url.protocol === 'https:' || (url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname))) service = url.origin;
-    } catch { /* The public page and guest mode run before the service is connected. */ }
-    if (!service) {
-      admin.addEventListener('click', event => {
-        event.preventDefault();
-        connectionMessage.hidden = false;
-      });
-      return;
-    }
+    } catch { return; }
+    if (!service) return;
+    if (studio) admin.hidden = true;
     admin.href = service + '/admin';
 
     const ID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
     const sections = [...document.querySelectorAll('.entry-list')];
+    let entries;
+    let settings;
+    let previewEntry;
+    let appliedMotion;
+
+    function drawBoard(panel, blocks = []) {
+      let board = panel.querySelector('.board');
+      if (!board) {
+        board = document.createElement('div');
+        board.className = 'board';
+        panel.querySelector('.entry-list').before(board);
+      }
+      if (board.dataset.state === JSON.stringify(blocks)) return;
+      board.dataset.state = JSON.stringify(blocks);
+      board.replaceChildren();
+      for (const block of blocks) {
+        const layer = element('div', undefined, 'layer');
+        layer.dataset.key = block.id;
+        layer.style.left = block.x + '%';
+        layer.style.top = block.y + 'px';
+        layer.style.width = block.w + '%';
+        layer.style.minHeight = block.h + 'px';
+        layer.style.fontSize = block.size + 'px';
+        layer.style.color = block.color;
+        const url = safeURL(block.url);
+        if (block.kind === 'image' && url) layer.append(image(url, block.text));
+        else {
+          const label = element(block.kind === 'code' ? 'pre' : block.kind === 'link' && url ? 'a' : 'div', block.text);
+          label.className = 'layer-text';
+          if (label.tagName === 'A') label.href = url;
+          layer.append(label);
+        }
+        board.append(layer);
+      }
+      const measure = () => {
+        board.style.height = blocks.length ? Math.max(...[...board.children].map(node => node.offsetTop + node.offsetHeight)) + 24 + 'px' : '0px';
+      };
+      board.observer?.disconnect();
+      board.observer = new ResizeObserver(measure);
+      for (const child of board.children) board.observer.observe(child);
+      measure();
+      if (studio) window.dispatchEvent(new CustomEvent('orbit:board', { detail: board }));
+    }
 
     function applyDesign(settings) {
       if (!settings) return;
@@ -1212,7 +1197,10 @@
       const tagline = document.getElementById('site-tagline');
       tagline.textContent = settings.tagline;
       tagline.hidden = !settings.tagline;
-      window.dispatchEvent(new CustomEvent('orbit-motion', { detail: settings.motion }));
+      if (appliedMotion !== settings.motion) {
+        appliedMotion = settings.motion;
+        window.dispatchEvent(new CustomEvent('orbit-motion', { detail: settings.motion }));
+      }
       for (const section of sections) {
         const panel = section.closest('[role="tabpanel"]');
         const options = settings.sections[section.dataset.section];
@@ -1222,13 +1210,16 @@
         intro.textContent = options.intro;
         intro.hidden = !options.intro;
         section.dataset.layout = options.layout;
+        drawBoard(panel, options.layers);
       }
     }
 
     const designRequest = fetch(service + '/api/site', { credentials: 'omit' })
       .then(async response => response.ok ? (await response.json()).settings : null)
-      .then(settings => { applyDesign(settings); return settings; })
-      .catch(() => null);
+      .then(value => {
+        if (!settings && value) updateDesign(value);
+      })
+      .catch(() => {});
 
     function element(tag, text, className) {
       const node = document.createElement(tag);
@@ -1431,6 +1422,7 @@
       details.classList.toggle('is-featured', Boolean(item.featured));
       const summary = element('summary', item.title);
       if (item.featured) summary.append(element('span', 'Featured', 'entry-label'));
+      if (item.preview) summary.append(element('span', 'Draft preview', 'entry-label'));
       details.append(summary);
       const cover = safeURL(item.cover);
       if (cover && layout === 'cards') details.append(image(cover, item.coverAlt, 'entry-thumb'));
@@ -1453,9 +1445,10 @@
         loading = true;
         content.replaceChildren(element('p', 'Loading…'));
         try {
-          const entry = await read('/' + item.id);
+          const entry = item.preview || await read('/' + item.id);
           const design = entry.design || {};
-          const files = Array.isArray(entry.files) && entry.files.length ? fileBrowser(entry.files) : null;
+          const sourceFiles = Array.isArray(entry.files) ? entry.files.filter(file => file.path) : [];
+          const files = sourceFiles.length ? fileBrowser(sourceFiles) : null;
           content.replaceChildren();
           content.dataset.template = design.layout || 'article';
           if (design.layout === 'code' && files) content.append(files);
@@ -1471,7 +1464,15 @@
           loading = false;
         }
       });
-      return details;
+      if (!studio) return details;
+      const shell = element('div', undefined, 'studio-entry');
+      shell.dataset.entryId = item.id;
+      const edit = element('button', 'Edit', 'studio-entry-action');
+      edit.type = 'button';
+      edit.setAttribute('aria-label', 'Edit ' + item.title);
+      edit.addEventListener('click', () => window.dispatchEvent(new CustomEvent('orbit:edit-entry', { detail: item })));
+      shell.append(details, edit);
+      return shell;
     }
 
     function orderEntries(items, sort) {
@@ -1481,17 +1482,80 @@
         || (a.position ?? 100) - (b.position ?? 100));
     }
 
-    Promise.all([read(''), designRequest]).then(([{ entries }, settings]) => {
-      for (const section of sections) {
-        const id = section.dataset.section;
-        const options = settings?.sections[id];
-        const items = orderEntries(entries.filter(entry => entry.section === id && ID.test(entry.id)), options?.sort);
-        if (!items.length) continue;
-        const rows = items.map(item => entryRow(item, options?.layout));
-        section.replaceChildren(...rows);
-        if (options?.layout === 'open') rows[0].open = true;
+    function renderSection(section) {
+      if (!entries) return;
+      const id = section.dataset.section;
+      const options = settings?.sections[id];
+      let items = entries.filter(entry => entry.section === id && ID.test(entry.id));
+      if (previewEntry) {
+        items = items.filter(item => item.id !== previewEntry.id);
+        if (previewEntry.section === id) {
+          const { design = {}, title, summary, id: entryId } = previewEntry;
+          items.unshift({ id: entryId, title: title || 'Untitled draft', summary,
+            featured: design.featured, position: design.order, cover: design.cover, coverAlt: design.coverAlt,
+            tags: design.tags, preview: previewEntry });
+        }
       }
-    }).catch(() => {
+      if (!items.length) {
+        section.replaceChildren(element('p', 'Nothing published here yet.'));
+        return;
+      }
+      const open = studio ? new Set([...section.querySelectorAll('.studio-entry')]
+        .filter(row => row.querySelector('details').open).map(row => row.dataset.entryId)) : new Set();
+      const rows = orderEntries(items, options?.sort).map(item => {
+        const row = entryRow(item, options?.layout);
+        if (item.preview || open.has(item.id)) (studio ? row.querySelector('details') : row).open = true;
+        return row;
+      });
+      section.replaceChildren(...rows);
+      if (options?.layout === 'open' && !open.size) (studio ? rows[0].querySelector('details') : rows[0]).open = true;
+    }
+
+    function updateDesign(next) {
+      const old = settings;
+      settings = next;
+      applyDesign(settings);
+      for (const section of sections) {
+        const key = section.dataset.section;
+        const before = old?.sections[key];
+        const after = settings.sections[key];
+        if (!before || before.layout !== after.layout || before.sort !== after.sort) renderSection(section);
+      }
+    }
+
+    async function refreshEntries() {
+      const data = await read('');
+      entries = data.entries;
+      sections.forEach(renderSection);
+    }
+
+    if (studio) {
+      for (const section of sections) {
+        const heading = section.closest('[role="tabpanel"]').querySelector('h2');
+        const editSection = element('button', 'Edit section', 'studio-section-action');
+        editSection.type = 'button';
+        editSection.addEventListener('click', () => window.dispatchEvent(new CustomEvent('orbit:edit-section', {
+          detail: section.dataset.section
+        })));
+        heading.after(editSection);
+      }
+      window.addEventListener('orbit:design-preview', event => updateDesign(event.detail));
+      window.addEventListener('orbit:entry-preview', event => {
+        const previous = previewEntry;
+        previewEntry = event.detail;
+        const changed = new Set([previous?.section, previewEntry?.section]);
+        for (const draft of [previous, previewEntry]) {
+          if (draft) changed.add(entries?.find(item => item.id === draft.id)?.section);
+        }
+        sections.filter(section => changed.has(section.dataset.section)).forEach(renderSection);
+        if (previewEntry && document.getElementById(previewEntry.section)?.hidden) {
+          document.getElementById('tab-' + previewEntry.section)?.click();
+        }
+      });
+      window.addEventListener('orbit:published', () => refreshEntries().catch(() => {}));
+    }
+
+    designRequest.then(refreshEntries).catch(() => {
       for (const section of sections) section.replaceChildren(element('p', 'Could not load entries.'));
     });
   })();
