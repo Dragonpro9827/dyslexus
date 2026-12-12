@@ -48,7 +48,7 @@
       .tabs { display: grid; grid-template-columns: 1fr 1fr; }
       .tabs button { text-align: left; width: fit-content; }
     }
-    .header-links { display: flex; gap: 16px; align-items: baseline; }
+    .header-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 16px; align-items: baseline; }
     .controls { justify-content: flex-end; }
     .published-entry { border-bottom: 1px solid var(--line); padding: 10px 0; }
     .published-entry > summary { cursor: pointer; color: var(--text); overflow-wrap: anywhere; }
@@ -152,6 +152,7 @@
     <header>
       <h1>dyslexus</h1>
       <nav class="header-links" aria-label="Site links">
+        <a id="library-in" href="https://dyslexus-orbit-admin.robert-cirlanm.workers.dev/library">Library</a>
         <a id="admin-in" href="https://dyslexus-orbit-admin.robert-cirlanm.workers.dev/admin">Admin</a>
         <a href="https://github.com/Dragonpro9827/dyslexus">GitHub</a>
       </nav>
@@ -1142,6 +1143,7 @@
     if (!service) return;
     if (studio) admin.hidden = true;
     admin.href = service + '/admin';
+    document.getElementById('library-in').href = service + (studio ? '/admin/library' : '/library');
 
     const ID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
     const sections = [...document.querySelectorAll('.entry-list')];
