@@ -15,6 +15,7 @@
       content="https://dyslexus-orbit-admin.robert-cirlanm.workers.dev"
     />
     <link rel="stylesheet" href="assets/site.css" />
+  <link rel="stylesheet" href="assets/viewer.css">
   </head>
   <body data-background="full">
     <div class="scene">
@@ -173,13 +174,7 @@
                   autocomplete="off"
                   spellcheck="false"
               /></label>
-              <select aria-label="Filter by reading status" id="readingFilter">
-                <option value="">All</option>
-                <option>Reading</option>
-                <option>Finished</option>
-                <option>Unread</option>
-                <option>Favourites</option>
-              </select>
+              <button class="dx-filter" aria-expanded="false">Filter</button>
               <button class="dx-stats" aria-expanded="false">Stats</button>
               <span class="dx-count" role="status"></span>
               <button
@@ -201,6 +196,18 @@
                   <path d="M8 5h13M8 12h13M8 19h13M3 5h.3M3 12h.3M3 19h.3" />
                 </svg>
               </button>
+            </div>
+            <div class="dx-options" hidden>
+              <select aria-label="Reading status" id="readingFilter"><option value="">All statuses</option>
+                <option>Reading</option><option>Read</option><option>Rereading</option><option>Paused</option><option>Stopped</option>
+                <option>Unread</option><option>Unrecorded</option><option>Favourites</option>
+              </select>
+              <select class="dx-sort" aria-label="Sort books"><option value="">Author &amp; series</option>
+                <option value="title">Title</option><option value="year">Newest edition</option><option value="pages">Longest</option>
+                <option value="rating">Highest rated</option><option value="heightMm">Height</option><option value="position">Physical order</option>
+                <option value="tone">Colour</option></select>
+              <select class="dx-facet" aria-label="Collection and edition filters"></select>
+              <button class="dx-surprise">Surprise me</button><button class="dx-clear">Clear all</button>
             </div>
             <div class="dx-report" hidden></div>
             <div class="dx-display">
@@ -333,7 +340,7 @@
         /></label>
         <label
           ><input id="meteors" type="checkbox" checked /> Shooting stars</label
-        ><button id="skyReset">Reset</button>
+        ><label><input id="skyOff" type="checkbox"> Hide scene</label><button id="skyReset">Reset</button>
       </div>
       <noscript
         ><p>
@@ -343,6 +350,9 @@
     </div>
 
     <!-- The public shelf can render on a first visit while the live catalog refreshes. -->
+    <script defer src="assets/navigation.js"></script>
+    <script defer src="assets/statistics.js"></script>
+    <script defer src="assets/book-viewer.js"></script>
     <script defer src="assets/library.js"></script>
     <script defer src="assets/space.js"></script>
     <script defer src="assets/entries.js"></script>

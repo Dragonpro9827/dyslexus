@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Export old log · dyslexus</title>
+  <body
+    style="
+      margin: 12vh auto;
+      padding: 24px;
+      max-width: 640px;
+      background: #101214;
+      color: #dce0e4;
+      font: 17px system-ui;
+    "
+  >
+    <h1>Old reading log</h1>
+    <p>
+      Exports this browser’s previous reading records and notes. Keep the
+      downloaded file private. Nothing is sent or removed.
+    </p>
+    <button>Download JSON</button>
+    <p role="status"></p>
+    <script>
+      document.querySelector("button").onclick = () => {
+        const data = localStorage.getItem("dx:reading");
+        if (!data) {
+          document.querySelector("[role=status]").textContent =
+            "No old log in this browser.";
+          return;
+        }
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(
+          new Blob([data], { type: "application/json" }),
+        );
+        a.download = "private-reading.json";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      };
+    </script>
+  </body>
+</html>

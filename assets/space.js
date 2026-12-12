@@ -2,19 +2,7 @@
   "use strict";
 
   const canvas = document.getElementById("battle");
-  const studio = document.body.hasAttribute("data-studio");
-  if (studio) {
-    document.getElementById("tab-library").remove();
-    document.getElementById("library").remove();
-    document.getElementById("orbit-art").remove();
-    document
-      .querySelector("header")
-      .after(
-        document.getElementById("site-tagline"),
-        document.querySelector(".controls"),
-      );
-  }
-
+  const studio=false;
   // Every visible mark in the battle is a text character on a fixed grid.
   // Canvas keeps the page light while thousands of those characters move.
   const CRUISERS = [
@@ -125,7 +113,7 @@
     }
 
     reset() {
-      this.seed = 74921;
+      this.seed = this.sceneSeed ?? 74921;
       this.time = 0;
       this.ships = [];
       this.shots = [];
@@ -135,7 +123,7 @@
       this.reserve = [];
       this.lastLaunch = -Infinity;
       this.stars = Array.from(
-        { length: Math.floor((this.cols * this.rows) / 23) },
+        { length: Math.floor((this.cols * this.rows) * (this.density ?? 100) / 2300) },
         () => ({
           x: this.random() * this.cols,
           y: this.random() * this.rows,
@@ -1544,7 +1532,7 @@
         this.ctx &&
         !this.paused &&
         this.visible &&
-        !this.studioInteracting &&
+        !this.studioInteracting && !this.inspecting && !scene.hidden &&
         !document.hidden
       ) {
         if (this.frameRequest === null)
@@ -1602,6 +1590,7 @@
   } catch {}
   sky.oninput = adjust;
   sky.querySelector("#skyReset").onclick = () => {
+    scene.hidden=false;document.querySelector("#skyOff").checked=false;battle.syncAnimation();
     scene.style.opacity = "";
     light.value = Math.round(Number(getComputedStyle(scene).opacity) * 100);
     speed.value = 100;
@@ -1611,6 +1600,7 @@
     } catch {}
   };
   const battle = new Battle(canvas);
+  window.addEventListener('sky-design',({detail:s})=>{try{if(!localStorage.getItem('dx:sky'))speed.value=s.speed||100}catch{speed.value=s.speed||100}if(battle.sceneSeed!==s.seed||battle.density!==s.density){battle.sceneSeed=s.seed;battle.density=s.density;battle.reset()}});
   const pause = document.getElementById("pause");
   function syncPause() {
     pause.title = battle.paused ? "Play" : "Pause";
@@ -1639,84 +1629,7 @@
     battle.reset();
     battle.elapsed = 0;
   });
-  const tabs = [...document.querySelectorAll('[role="tab"]')];
-  const courses = tabs.slice(2);
-  const group = document.createElement("button"),
-    sub = document.createElement("div");
-  group.textContent = "University";
-  group.id = "university";
-  group.setAttribute("aria-controls", "courses");
-  sub.id = "courses";
-  sub.setAttribute("aria-label", "Courses");
-  sub.setAttribute("role", "group");
-  const main = tabs[0].parentNode;
-  main.after(sub);
-  main.append(group);
-  sub.append(...courses);
-  let lastCourse = courses[0];
-  group.onclick = () =>
-    selectTab(lastCourse.getAttribute("aria-controls"), true);
-  function selectTab(id, updateURL) {
-    const current =
-      tabs.find((t) => t.getAttribute("aria-controls") === id) || tabs[0];
-    sub.hidden = !courses.includes(current);
-    group.setAttribute("aria-expanded", String(!sub.hidden));
-    if (!sub.hidden) lastCourse = current;
-    tabs.forEach((tab) => {
-      const selected = tab === current;
-      tab.setAttribute("aria-selected", String(selected));
-      tab.tabIndex = selected ? 0 : -1;
-      document.getElementById(tab.getAttribute("aria-controls")).hidden =
-        !selected;
-    });
-    if (studio) {
-      window.dispatchEvent(
-        new CustomEvent("orbit:section", {
-          detail: current.getAttribute("aria-controls"),
-        }),
-      );
-    } else {
-      const row = current.parentElement;
-      if (
-        current.offsetLeft < row.scrollLeft ||
-        current.offsetLeft + current.offsetWidth >
-          row.scrollLeft + row.clientWidth - 32
-      ) {
-        row.scrollLeft =
-          current.offsetLeft - (row.clientWidth - current.offsetWidth) / 2;
-      }
-    }
-    if (
-      updateURL &&
-      location.hash !== "#" + current.getAttribute("aria-controls")
-    ) {
-      history.pushState(null, "", "#" + current.getAttribute("aria-controls"));
-    }
-  }
-  tabs.forEach((tab, i) => {
-    tab.addEventListener("click", () => {
-      if (!tab.isContentEditable)
-        selectTab(tab.getAttribute("aria-controls"), true);
-    });
-    tab.addEventListener("keydown", (event) => {
-      let index = i;
-      if (event.key === "ArrowRight") index = (i + 1) % tabs.length;
-      else if (event.key === "ArrowLeft")
-        index = (i + tabs.length - 1) % tabs.length;
-      else if (event.key === "Home") index = 0;
-      else if (event.key === "End") index = tabs.length - 1;
-      else return;
-      event.preventDefault();
-      tabs[index].focus();
-      selectTab(tabs[index].getAttribute("aria-controls"), true);
-    });
-  });
-  window.addEventListener("popstate", () =>
-    selectTab(location.hash.slice(1), false),
-  );
-  window.addEventListener("hashchange", () =>
-    selectTab(location.hash.slice(1), false),
-  );
   document.addEventListener("visibilitychange", () => battle.syncAnimation());
-  selectTab(location.hash.slice(1), false);
+  window.addEventListener('book-focus',e=>{battle.inspecting=e.detail;battle.syncAnimation()});
+  document.querySelector('#skyOff').onchange=e=>{scene.hidden=e.target.checked;battle.syncAnimation()};
 })();
