@@ -1526,6 +1526,15 @@ body.exploring .owner-bar{display:none}
 .owner-preview-note{color:#d8bca2;font-size:11px}
 @media(max-width:600px){.owner-dialog{padding:16px}.owner-form{grid-template-columns:1fr}.owner-bar{right:10px;bottom:10px;gap:6px}.owner-bar .owner-label{display:none}}
 </style>
+<style id="dx-atlas-flight-polish">
+#atlas-gesture-hint{position:fixed;top:clamp(58px,9vh,94px);right:clamp(18px,2.6vw,48px);z-index:3;font:12px/1.45 var(--face);color:#a5b6ca;text-shadow:0 2px 6px #000;pointer-events:none;text-align:right;max-width:min(330px,55vw)}
+#atlas-gesture-hint[hidden]{display:none}
+body.exploring #atlas-nav button{color:#dce7f1}
+body.exploring #atlas-nav button:hover{color:white}
+body:not(.exploring) .signature h1{letter-spacing:-.051em}
+body:not(.exploring) .page:before{background:linear-gradient(to bottom,transparent,#080c1390 76px,#080c135c calc(100% - 85px),transparent)}
+@media(max-width:860px){#atlas-gesture-hint{display:none}}
+</style>
 </head>
   <body data-background="full">
     <div class="scene">
@@ -1843,6 +1852,7 @@ body.exploring .owner-bar{display:none}
       <h2></h2><p></p><div></div>
     </div>
     <div id="atlas-choices" hidden aria-label="Choose a world"></div>
+    <div id="atlas-gesture-hint" hidden aria-hidden="true"></div>
     <dialog id="editor" aria-label="Edit a local copy"></dialog>
     <script type="application/json" id="site-content">{
   "name": "dyslexus",
@@ -3083,6 +3093,64 @@ window.bookInfo=({info,b,books,all,el,open,filterBy,dl,links})=>{
   if (!canvas) return;
   const clamp=(n,lo=0,hi=1)=>Math.max(lo,Math.min(hi,n));
   const tau=Math.PI*2;
+  // DX_ATLAS_FLIGHT_20261216 — screen-relative full sphere rotation.
+  const qmul=(a,b)=>[
+    a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],
+    a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],
+    a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1],
+    a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]];
+  const qaxis=(x,y,z,angle)=>{const n=Math.hypot(x,y,z)||1,s=Math.sin(angle/2)/n;return [Math.cos(angle/2),x*s,y*s,z*s]};
+  const qnorm=q=>{const n=Math.hypot(...q)||1;return q.map(v=>v/n)};
+  const qmatrix=([w,x,y,z])=>[
+    1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w),
+    2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w),
+    2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)];
+  const blendRamp=stops=>Array.from({length:32},(_,i)=>{
+    const n=i*(stops.length-1)/31,k=Math.min(stops.length-2,Math.floor(n)),t=n-k;
+    const a=Number.parseInt(stops[k].slice(1),16),b=Number.parseInt(stops[k+1].slice(1),16);
+    const rgb=[16,8,0].map(s=>Math.round(((a>>s)&255)*(1-t)+((b>>s)&255)*t));
+    return 'rgb('+rgb.join(',')+')';
+  });
+  const worldRamps=Object.fromEntries(Object.entries({
+    ocean:['#17334d','#286287','#449ac0','#85d2e7','#e7f8ff'],
+    land:['#203a40','#3d7161','#72a979','#b5ce91','#f1f1cb'],
+    ice:['#273a59','#567ba0','#8cbed7','#c8ebf4','#f3ffff'],
+    desert:['#472b36','#a25d47','#d58e61','#efc293','#ffe7c0'],
+    lava:['#492631','#a84936','#f68a45','#ffce71','#fff3b6'],
+    rock:['#282637','#554353','#837078','#b6a2a3','#e5c7b9'],
+    metal:['#263b53','#4e7598','#83abc8','#c0d8e6','#f3f6eb'],
+    city:['#634332','#ad713c','#e5a450','#ffcf7e','#fff4cb'],
+    gas:['#49363b','#a46456','#d69c74','#f0c49b','#fff0d4'],
+    ring:['#35465f','#718ba8','#a6c1d5','#dce9e7','#fff6da']
+  }).map(([k,v])=>[k,blendRamp(v)]));
+  const surfaceCache=new Map();
+  // Deterministic, continuous 3D terrain: longitude seams and poles stay fixed.
+  function terrainNoise(x,y,z,seed){
+    const ix=Math.floor(x),iy=Math.floor(y),iz=Math.floor(z);
+    const ease=v=>v*v*(3-2*v),u=ease(x-ix),v=ease(y-iy),w=ease(z-iz);
+    const hash=(a,b,c)=>{let n=Math.imul(a,374761393)^Math.imul(b,668265263)^Math.imul(c,1274126177)^seed;n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295};
+    const mix=(a,b,t)=>a+(b-a)*t;
+    return mix(mix(mix(hash(ix,iy,iz),hash(ix+1,iy,iz),u),mix(hash(ix,iy+1,iz),hash(ix+1,iy+1,iz),u),v),mix(mix(hash(ix,iy,iz+1),hash(ix+1,iy,iz+1),u),mix(hash(ix,iy+1,iz+1),hash(ix+1,iy+1,iz+1),u),v),w);
+  }
+  function worldTexture(world){
+    if(surfaceCache.has(world.id))return surfaceCache.get(world.id);
+    const width=512,height=256,data=new Uint8Array(width*height*4),seed=world.i*1301+173;
+    for(let j=0;j<height;j++){
+      const lat=(j/(height-1)-.5)*Math.PI,cy=Math.sin(lat),r=Math.cos(lat);
+      for(let i=0;i<width;i++){
+        const lon=i/width*tau-Math.PI,x=r*Math.sin(lon),z=r*Math.cos(lon),y=cy;
+        const n=(s,k)=>terrainNoise(x*s,y*s,z*s,seed+k);
+        const broad=n(3.1,17),detail=n(12,97),grain=n(49,191),fine=n(105,293);
+        const land=.60*broad+.27*detail+.13*grain;
+        const cloud=.62*n(6,123)+.25*n(19,777)+.13*grain;
+        const avenue=Math.min(Math.abs(Math.sin(lon*32+detail*2.7+broad*1.1))*Math.max(.22,r),Math.abs(Math.sin(lat*43+broad*3.1+detail*.9)));
+        const city=avenue<.095?1:avenue<.18?.68:clamp((grain-.47)*2.1);
+        const k=(j*width+i)*4;
+        data[k]=Math.round(land*255);data[k+1]=Math.round(cloud*255);data[k+2]=Math.round((grain*.62+fine*.38)*255);data[k+3]=Math.round(city*255);
+      }
+    }
+    const tex={width,height,data};surfaceCache.set(world.id,tex);return tex;
+  }
   const goods=["grain","fuel","ore","machinery"];
   // Coordinates on the chart, visual type, output, primary import.
   const worlds=[
@@ -3190,6 +3258,7 @@ window.bookInfo=({info,b,books,all,el,open,filterBy,dl,links})=>{
       this.camera={x:0,y:0,zoom:1};
       this.rotation=0;
       this.pitch=0;
+      this.orientation=[1,0,0,0];
       this.worldScale=1;
       this.paused=matchMedia("(prefers-reduced-motion: reduce)").matches;
       this.visible=true;
@@ -3535,6 +3604,7 @@ window.bookInfo=({info,b,books,all,el,open,filterBy,dl,links})=>{
     // The full sky is painted once per resize. Only ships, signals and a
     // small fraction of the stars need to be updated with the simulation.
     paintOrbit() {
+      if(this.mode==="world"&&!this.buildingWorldSky){this.paintWorld();return;}
       const canvas = document.getElementById("orbit-art");
       canvas.width = this.canvas.width;
       canvas.height = this.canvas.height;
@@ -3650,6 +3720,100 @@ window.bookInfo=({info,b,books,all,el,open,filterBy,dl,links})=>{
 
     }
 
+    turnWorld(dx,dy){
+      const len=Math.hypot(dx,dy);if(!len)return;
+      const radius=this.bodies[0]?.r||Math.min(this.viewWidth,this.viewHeight)*.24;
+      // A sweep across the diameter turns the globe by approximately 180°.
+      const angle=len*Math.PI/Math.max(140,radius*2);
+      this.orientation=qnorm(qmul(this.orientation,qaxis(dy,-dx,0,angle)));
+      this.schedule();
+    }
+    paintWorld(){
+      const art=document.getElementById('orbit-art'),p=this.bodies[0];if(!p)return;
+      const key=[this.canvas.width,this.canvas.height,this.dpr,this.density].join(':');
+      if(this.worldSkyKey!==key){
+        const sky=this.worldSky||(this.worldSky=document.createElement('canvas'));
+        // Reuse the established ASCII sky, without punching out a planet-shaped hole.
+        const bodies=this.bodies;this.buildingWorldSky=true;this.bodies=[];
+        try{this.paintOrbit()}finally{this.bodies=bodies;this.buildingWorldSky=false;}
+        sky.width=art.width;sky.height=art.height;sky.getContext('2d').drawImage(art,0,0);this.worldSkyKey=key;
+      }
+      if(art.width!==this.canvas.width||art.height!==this.canvas.height){art.width=this.canvas.width;art.height=this.canvas.height;}
+      const ctx=art.getContext('2d');ctx.setTransform(this.dpr,0,0,this.dpr,0,0);
+      ctx.clearRect(0,0,this.viewWidth,this.viewHeight);
+      ctx.drawImage(this.worldSky,0,0,this.viewWidth,this.viewHeight);
+      this.drawDetailedWorld(ctx,p);
+    }
+    drawDetailedWorld(ctx,{x:cx,y:cy,r,world}){
+      const {width:tw,height:th,data}=worldTexture(world),m=qmatrix(this.orientation);
+      const rings=world.type==='rings',hue=tint[world.type];
+      const glow=ctx.createRadialGradient(cx,cy,r*.84,cx,cy,r*1.25);
+      glow.addColorStop(0,hue+'00');glow.addColorStop(.42,hue+'30');glow.addColorStop(1,hue+'00');
+      ctx.fillStyle=glow;ctx.fillRect(cx-r*1.25,cy-r*1.25,r*2.5,r*2.5);
+      ctx.beginPath();ctx.arc(cx,cy,r,0,tau);
+      const body=ctx.createLinearGradient(cx-r,cy-r,cx+r,cy+r);
+      body.addColorStop(0,hue+'36');body.addColorStop(.55,'#142234');body.addColorStop(1,'#0c1421');
+      ctx.fillStyle='#080e18';ctx.fill();ctx.fillStyle=body;ctx.fill();
+      // A fixed on-screen cell budget keeps zoom and dragging responsive.
+      // Glyphs are sharp at device resolution, with no full-sky regeneration.
+      const step=Math.max(2.6,r/(rings?60:76)),ch=step*1.28;
+      ctx.font=step*1.72+'px monospace';ctx.textBaseline='middle';ctx.textAlign='center';
+      const glyphs='.:;=+*#%@';
+      const nx=m[3],ny=m[4],nz=m[5],safeZ=(nz<0?-1:1)*Math.max(.035,Math.abs(nz));
+      const spanX=rings?Math.max(1.02,2.04*Math.sqrt(Math.max(0,1-nx*nx))):1.02;
+      const spanY=rings?Math.max(1.02,2.04*Math.sqrt(Math.max(0,1-ny*ny))):1.02;
+      const minJ=Math.max(-Math.ceil(r*spanY/ch),Math.floor(-cy/ch)),maxJ=Math.min(Math.ceil(r*spanY/ch),Math.ceil((this.viewHeight-cy)/ch));
+      const minI=Math.max(-Math.ceil(r*spanX/step),Math.floor(-cx/step)),maxI=Math.min(Math.ceil(r*spanX/step),Math.ceil((this.viewWidth-cx)/step));
+      for(let j=minJ;j<=maxJ;j++){
+        const v=j*ch/r;
+        for(let i=minI;i<=maxI;i++){
+          const u=i*step/r,sq=u*u+v*v,inside=sq<=1,z=inside?Math.sqrt(1-sq):0;
+          if(rings){
+            // Intersect the actual equatorial ring plane, not a tilted screen ellipse.
+            const rz=-(nx*u+ny*v)/safeZ,rr2=sq+rz*rz;
+            if(rr2>1.3689&&rr2<4.1616&&(!inside||rz>z)&&!(rr2>2.7556&&rr2<2.9929)&&!(rr2>3.6481&&rr2<3.8025)){
+              const rr=Math.sqrt(rr2);
+              const band=.5+.5*Math.sin(rr*118+Math.sin(rr*38)*.7);
+              const light=clamp(.42+.35*band-.11*u-.1*v);
+              ctx.fillStyle=worldRamps.ring[Math.round(light*31)];ctx.fillText(glyphs[Math.round(light*7)],cx+i*step,cy+j*ch);continue;
+            }
+          }
+          if(!inside){if(sq<1.022){ctx.fillStyle=hue+'a0';ctx.fillText('.',cx+i*step,cy+j*ch);}continue;}
+          const x=m[0]*u+m[1]*v+m[2]*z,y=m[3]*u+m[4]*v+m[5]*z,zz=m[6]*u+m[7]*v+m[8]*z;
+          const lon=Math.atan2(x,zz),lat=Math.asin(clamp(y,-1,1));
+          const tx=Math.min(tw-1,Math.floor((lon+Math.PI)/tau*tw)),ty=Math.min(th-1,Math.floor((lat/Math.PI+.5)*(th-1)));
+          const k=(ty*tw+tx)*4,d=data[k]/255,c=data[k+1]/255,g=data[k+2]/255,urban=data[k+3]/255;
+          // Studio fill preserves night-side structure; a grazing rim retains depth.
+          const sun=clamp(-u*.54-v*.59+z*.60),rim=(1-z)**3;
+          let light=clamp(.28+sun*.53+(d-.5)*.24+(g-.5)*.15+rim*.16),ramp='ocean',glyph;
+          switch(world.type){
+            case 'city': {
+              ramp='metal';light=clamp(.29+sun*.48+(d-.5)*.23+urban*.10+rim*.15);
+              if(urban>.58||g>.72){ramp='city';light=clamp(.49+urban*.25+(1-sun)*.13);glyph=urban>.92?'=':urban>.64?'+':g>.83?'*':':';}
+              else if(d>.59){glyph=g>.5?'#':'%';}
+              else if(d<.38){light*=.79;glyph='.';}
+              break;
+            }
+            case 'rings': {
+              const band=.5+.28*Math.sin(lat*33+d*3)+.22*Math.sin(lat*67+c*2);
+              ramp=band>.55?'gas':'desert';light=clamp(.27+sun*.49+band*.23+rim*.13);glyph=band>.62?'=':undefined;break;
+            }
+            case 'ocean':case 'forest':
+              ramp=d>(world.type==='forest'?.43:.54)?'land':'ocean';
+              if(Math.abs(y)>.92||c>.72){ramp='ice';light=clamp(light+.19);glyph='=';}
+              break;
+            case 'desert':ramp='desert';if(Math.sin(lat*55+d*18)>.69)glyph='~';break;
+            case 'ice':ramp='ice';if(Math.abs(d-.49)<.023){light*=.67;glyph=':';}break;
+            case 'volcanic':ramp='rock';if(Math.abs(d-.50)<.024||Math.abs(c-.57)<.009){ramp='lava';light=clamp(.61+g*.35);glyph='*';}break;
+          }
+          if(rim>.60&&sun>.18&&world.type!=='volcanic'){light=clamp(light+rim*.13);}
+          ctx.fillStyle=worldRamps[ramp][Math.round(clamp(light)*31)];
+          ctx.fillText(glyph||glyphs[Math.round(clamp(light)*8)],cx+i*step,cy+j*ch);
+        }
+      }
+      ctx.textAlign='left';
+    }
+
     giant(ctx,cx,cy,size) {
       const step = this.mode==="world"?Math.max(2.6,size/this.worldScale/63):Math.max(2.6,size/48);
       const angle = -0.31+(this.mode==="world"?this.pitch*.28:0);
@@ -3687,10 +3851,10 @@ window.bookInfo=({info,b,books,all,el,open,filterBy,dl,links})=>{
                        +.013*Math.sin(u*18+v*8);
             const tilt=this.mode==="world"?this.pitch:0;const latitude=v*Math.cos(tilt)-z*Math.sin(tilt)+swirl;
             const cloud=.5+.3*Math.cos(latitude*27)+.2*Math.sin(latitude*48);
-            const sunlight=Math.max(0,-.685*u-.585*v+.355*z);
+            const sunlight=Math.max(0,-.57*u-.57*v+.59*z);
             const rim=(1-z)**3*.64;
             const wash=.03+.11*cloud+.05*Math.sin(latitude*95);
-            intensity=.05+rim+sunlight*(.77+wash)+(grain-.5)*.16;
+            intensity=.16+rim+sunlight*(.72+wash)+(grain-.5)*.14;
             if (latitude>.25 && latitude<.4) intensity*=.57;
             ramp=cloud+.17*grain>.48?cream:clay;
           } else continue;
@@ -3713,7 +3877,7 @@ window.bookInfo=({info,b,books,all,el,open,filterBy,dl,links})=>{
         place(worlds[2],X+W*.852,H*.805,Math.min(H*.103,W*.128));
         place(worlds[3],X+W*.434,H*.794,Math.min(H*.044,W*.053));
       }else if(this.mode==="world"){
-        const r=Math.min(w*(this.selected.type==="rings"?.224:.322),h*.247)*this.worldScale;
+        const ring=this.selected.type==="rings";const r=Math.min(w*(ring?.224:.35),h*(ring?.265:.29))*this.worldScale;
         place(this.selected,w*.5,h*.444,r);
       }
       if(this.mode==="map")this.paintChart();
@@ -3761,7 +3925,7 @@ window.bookInfo=({info,b,books,all,el,open,filterBy,dl,links})=>{
             continue;
           }
           const z=Math.sqrt(1-sq);
-          const light=clamp(-u*.54-v*.74+z*.24);
+          const light=clamp(-u*.54-v*.65+z*.46);
           const yy=v*cp-z*sp,zz=v*sp+z*cp;
           const lon=Math.atan2(u,zz)+spin;
           const lat=Math.asin(clamp(yy,-1,1));
@@ -3769,7 +3933,7 @@ window.bookInfo=({info,b,books,all,el,open,filterBy,dl,links})=>{
           const b=Math.sin(lon)*4-lat*1.4;
           const density=this.smoothNoise(a,b,salt)*.49+
             this.smoothNoise(a*3,b*3,salt+7)*.33+this.smoothNoise(a*8,b*8,salt+4)*.18;
-          const brightness=clamp((.55+density*.68)*light+shade*.13+(1-z)**3*.4);
+          const brightness=clamp(.11+(.50+density*.60)*light+shade*.11+(1-z)**3*.36);
           let ramp=field;
           let index=Math.floor(brightness*6);
           let glyph=".:+*#%@"[index];
@@ -3822,7 +3986,7 @@ window.bookInfo=({info,b,books,all,el,open,filterBy,dl,links})=>{
       if(this.galaxyTexture?.key!==key){
         const u=clamp(w/580,.85,1),H=Math.max(100,h-Math.min(h*.44,200));
         const mx=w*.5+(worlds[0].x-.5)*w*u,my=h*.474+(worlds[0].y-.5)*H;
-        const palette=["#27385c","#3c5489","#557bac","#a592d2","#ab83a5","#f3ac7f","#ffdbb0","#ffffff"];
+        const palette=["#2c3e61","#435b8e","#6688b6","#ab9bd3","#c096ac","#efb58f","#ffe1bc","#ffffff"];
         const points=[];
         for(let j=Math.floor(-h*.2/(step*1.5));j*step*1.5<h*1.2;j++){
           for(let i=Math.floor(-w*.2/step);i*step<w*1.2;i++){
@@ -3832,7 +3996,7 @@ window.bookInfo=({info,b,books,all,el,open,filterBy,dl,links})=>{
             const r=Math.hypot(a,b);if(r>1.27)continue;
             const angle=Math.atan2(b,a)+r*5.8+.28*(this.smoothNoise(a*8,b*8,581)-.5);
             const dust=this.noise(i,j,773),spiral=Math.pow(Math.max(0,Math.sin(3*angle)),2);
-            const mag=(.31+.85*spiral)*Math.exp(-1.58*r)+Math.exp(-7*r);
+            const mag=(.30+.87*spiral)*Math.exp(-1.58*r)+Math.exp(-7*r);
             if(dust>mag*.98)continue;
             const k=Math.min(7,Math.floor(mag*5.33));
             points.push([x-w*.5,y-h*.474,"..:+**#@"[k],palette[k]]);
@@ -3874,9 +4038,11 @@ window.bookInfo=({info,b,books,all,el,open,filterBy,dl,links})=>{
         if(!hot && !map)continue;
         if(map&&(x<-r||y<-r||x>this.viewWidth+r||y>this.viewHeight+r))continue;
         if(map) {
-          ctx.fillStyle=tint[world.type];
-          ctx.font=(hot?22:17)+"px monospace";
-          ctx.fillText(world.i===0?"[✧]":"(*)",x,y);
+          const color=tint[world.type];
+          ctx.strokeStyle=color+(hot?"a0":"55");ctx.lineWidth=1;
+          ctx.beginPath();ctx.arc(x,y,r+(hot?5:1),0,tau);ctx.stroke();
+          ctx.fillStyle=color;ctx.font=(hot?22:17)+"px monospace";
+          ctx.fillText(world.i===0?"✧":"*",x,y);
         }
         ctx.font=(this.viewWidth<500?14:16)+"px system-ui, sans-serif";
         const ly=map?y+r+11:(y+r+25<this.viewHeight ? y+r+19 : y-r-18);
@@ -4108,6 +4274,7 @@ window.bookInfo=({info,b,books,all,el,open,filterBy,dl,links})=>{
       this.mode=mode;
       this.rotation=0;
       this.pitch=0;
+      this.orientation=world?.type==="rings"?qmul(qaxis(1,0,0,-.38),qaxis(0,0,1,.28)):[1,0,0,0];
       this.hover=null;
       this.lastTrade=this.trade();
       this.worldScale=1;
@@ -4139,8 +4306,8 @@ window.bookInfo=({info,b,books,all,el,open,filterBy,dl,links})=>{
       this.queued=true;
       requestAnimationFrame(()=>{
         this.queued=false;
+        if(this.mode==="world"){this.refresh();return;}
         if(this.mode==="map")this.paintChart();
-        else if(this.mode==="world")this.refresh();
         this.draw();
       });
     }
@@ -4255,7 +4422,7 @@ window.bookInfo=({info,b,books,all,el,open,filterBy,dl,links})=>{
     if(pointers.size>1)pinch=gap();
     if(battle.mode==="map")battle.moveMap(dx,dy,battle.camera.zoom*ratio,before.x,before.y);
     else{
-      if(pointers.size===1){battle.rotation+=dx/130;battle.pitch=clamp(battle.pitch+dy/130,-Math.PI/2,Math.PI/2);}
+      if(pointers.size===1)battle.turnWorld(dx,dy);
       battle.worldScale=clamp(battle.worldScale*ratio,.85,2.4);
       battle.schedule();
     }
@@ -4267,30 +4434,59 @@ window.bookInfo=({info,b,books,all,el,open,filterBy,dl,links})=>{
     canvas.style.cursor=battle.mode==="home"?"default":"grab";
     if(!dragging && down.hit && down.hit===battle.hit(p.x,p.y))api.focus(down.hit.id);
   });
-  canvas.addEventListener("pointercancel",e=>pointers.delete(e.pointerId));
+  const releasePointer=e=>{pointers.delete(e.pointerId);if(!pointers.size){dragging=false;canvas.style.cursor=battle.mode==="home"?"default":"grab";}};
+  canvas.addEventListener("pointercancel",releasePointer);
+  canvas.addEventListener("lostpointercapture",releasePointer);
   canvas.addEventListener("pointerleave",()=>{
     if(battle.hover){battle.hover=null;battle.draw()}
   });
-  let wheelReady=0;
-  canvas.addEventListener("wheel",e=>{
-    if(e.ctrlKey||!e.deltaY)return;
-    if(battle.mode==="home" && (battle.portrait ||
-      document.documentElement.scrollHeight>innerHeight+2))return;
-    e.preventDefault();
-    if(performance.now()<wheelReady)return;
-    const p=point(e),factor=Math.exp(-clamp(e.deltaY,-150,150)*.0025);
-    if(battle.mode==="home"){
-      const hit=battle.hit(p.x,p.y);
-      if(e.deltaY>0)api.overview();
-      else if(hit)api.focus(hit.id);
-      wheelReady=performance.now()+360;
-    }else if(battle.mode==="map"){
-      battle.moveMap(0,0,battle.camera.zoom*factor,p.x,p.y);
-    }else{
-      battle.worldScale=clamp(battle.worldScale*factor,.85,2.4);
-      battle.schedule();
+  // A gesture is a burst, including the OS-generated momentum tail. Never
+  // change views twice in one burst. Trackpad pan/rotation is independent of zoom.
+  let wheelAt=-Infinity,wheelMode='',wheelSum=0,wheelLocked=false,wheelCanExit=false;
+  const wheelPixels=e=>{const scale=e.deltaMode===1?16:e.deltaMode===2?innerHeight:1;return [e.deltaX*scale,e.deltaY*scale]};
+  const classicWheel=e=>e.deltaMode!==0||(!e.deltaX&&[100,120].includes(Math.abs(e.deltaY)));
+  const scrollable=(target,dy)=>{
+    for(let el=target;el&&el!==document.body;el=el.parentElement){
+      if(el.matches?.('dialog, input, textarea, select, [contenteditable], .dx-rail'))return true;
+      const overflow=getComputedStyle(el).overflowY;
+      if(/auto|scroll/.test(overflow)&&el.scrollHeight>el.clientHeight+1&&((dy>0&&el.scrollTop+el.clientHeight<el.scrollHeight-1)||(dy<0&&el.scrollTop>1)))return true;
+    }return false;
+  };
+  window.addEventListener('wheel',e=>{
+    if(e.defaultPrevented||document.querySelector('dialog[open]'))return;
+    if(scene.hidden)return;
+    const target=e.target instanceof Element?e.target:document.body;
+    const [dx,dy]=wheelPixels(e),now=performance.now(),mode=battle.mode;
+    if(!dx&&!dy)return;
+    const fresh=now-wheelAt>180;
+    if(fresh){wheelMode=mode;wheelSum=0;wheelLocked=false;wheelCanExit=mode==='map'&&battle.camera.zoom<=1.015;}
+    wheelAt=now;
+    if(wheelLocked||wheelMode!==mode){if(mode!=='home'||target===canvas)e.preventDefault();return;}
+    const mouse=classicWheel(e),zoom=e.ctrlKey||e.shiftKey||mouse;
+    const p=point(e),factor=Math.exp(-clamp(dy||dx,-180,180)*(e.ctrlKey?.009:.0028));
+    if(mode==='home'){
+      if(e.ctrlKey||e.shiftKey||target.closest('button,a,input,textarea,select,[contenteditable]')||scrollable(target,dy))return;
+      const root=document.scrollingElement,atEnd=root.scrollTop+innerHeight>=root.scrollHeight-3;
+      if(!atEnd||Math.abs(dx)>Math.abs(dy))return;
+      if(dy>0){e.preventDefault();wheelSum+=dy;if(wheelSum>=42){wheelLocked=true;api.overview();}}
+      else if(target===canvas&&mouse){const hit=battle.hit(p.x,p.y);if(hit){e.preventDefault();wheelLocked=true;api.focus(hit.id);}}
+      return;
     }
+    e.preventDefault();
+    if(mode==='map'){
+      if(!zoom&&wheelCanExit&&battle.camera.zoom<=1.015&&Math.abs(dy)>Math.abs(dx)&&dy<0){wheelSum+=dy;if(wheelSum<=-48){wheelLocked=true;api.home();}return;}
+      if(zoom)battle.moveMap(0,0,battle.camera.zoom*factor,p.x,p.y);
+      else if(battle.camera.zoom>1.015)battle.moveMap(-dx,-dy,battle.camera.zoom);
+      else if(dy>0&&Math.abs(dy)>Math.abs(dx))battle.moveMap(0,0,battle.camera.zoom*Math.exp(clamp(dy,0,150)*.002),p.x,p.y);
+    }else if(zoom){battle.worldScale=clamp(battle.worldScale*factor,.85,2.4);battle.schedule();}
+    else battle.turnWorld(-dx,-dy);
   },{passive:false});
+  // Safari's native trackpad pinch events (Chrome uses ctrl+wheel).
+  let gestureStart=1;
+  canvas.addEventListener('gesturestart',e=>{if(battle.mode==='home')return;e.preventDefault();gestureStart=battle.mode==='map'?battle.camera.zoom:battle.worldScale;},{passive:false});
+  canvas.addEventListener('gesturechange',e=>{if(battle.mode==='home')return;e.preventDefault();if(!Number.isFinite(e.scale))return;const p=point(e);if(battle.mode==='map')battle.moveMap(0,0,gestureStart*e.scale,p.x,p.y);else{battle.worldScale=clamp(gestureStart*e.scale,.85,2.4);battle.schedule();}},{passive:false});
+  canvas.addEventListener('gestureend',e=>{if(battle.mode!=='home')e.preventDefault();},{passive:false});
+
   function syncMotion() {
     battle.paused = !motion || !speed || reduced.matches;
     battle.syncAnimation();
@@ -5376,6 +5572,7 @@ window.bookInfo=({info,b,books,all,el,open,filterBy,dl,links})=>{
     controls.hidden=!on;back.hidden=s.mode!=="world";
     choices.hidden=s.mode!=="map";
     info.hidden=s.mode!=="world";
+    const hint=byID("atlas-gesture-hint");hint.hidden=!on;hint.textContent=s.mode==="world"?"Drag or two-finger scroll to rotate · Pinch to zoom":"Pinch to zoom · Drag to pan · Reverse swipe at overview to return";
     info.querySelector("h2").textContent=s.name||"";
 
     if(on)(back.hidden?close:back).focus({preventScroll:true});
