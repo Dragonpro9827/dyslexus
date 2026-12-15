@@ -1847,7 +1847,7 @@ body.exploring .owner-bar{display:none}
   "github": "Dragonpro9827",
   "instagram": "",
   "font": "Inter",
-  "cloud": false,
+  "cloud": true,
   "books": [],
   "projects": [
     {
@@ -5335,6 +5335,7 @@ window.bookInfo=({info,b,books,all,el,open,filterBy,dl,links})=>{
 });</script>
     <script>document.addEventListener("DOMContentLoaded",()=>{
 (() => {
+  if(location.protocol!=="file:"){document.getElementById("edit-trigger")?.setAttribute("hidden","");const admin=document.getElementById("admin-in");if(admin)admin.hidden=false;return;}
   const dialog=document.querySelector("#editor"), initial=window.siteData;
   if(!dialog || !initial)return;
   // A published revision has its own draft so an older browser copy cannot
