@@ -1,0 +1,166 @@
+
+@font-face {
+  font-family:Plex;
+  src:url(assets/perf/fe008f0863b4f5e385d2567a.woff) format("woff"),url(https://dragonpro9827.github.io/dyslexus/assets/perf/fe008f0863b4f5e385d2567a.woff) format("woff");
+  font-display:swap;
+}
+@font-face {
+  font-family:Plex;
+  src:url(assets/perf/da7aed7181cb787485972bd6.woff) format("woff"),url(https://dragonpro9827.github.io/dyslexus/assets/perf/da7aed7181cb787485972bd6.woff) format("woff");
+  font-weight:700;
+  font-display:swap;
+}
+:root {
+  --bg:#080c13;
+  --text:#e8ecf1;
+  --muted:#a6b0bd;
+  --line:#b6cadd36;
+  --accent:#b4cfdf;
+  --scene-intensity:1;
+}
+body {font:16px/1.53 Plex,"Segoe UI",sans-serif}
+body[data-background] .scene {
+  position:fixed;inset:0;width:100%;height:100%;
+  mask-image:none;filter:none;opacity:var(--scene-intensity);
+}
+body[data-background] .scene::after {display:none}
+body[data-background]:not([data-studio]) .page,body[data-background] .page:has(#library:not([hidden])) {
+  width:min(41%,var(--content-width));margin:0 0 0 4.5%;
+  padding:clamp(54px,calc(46vh - 219px),260px) 0 48px;
+  isolation:isolate;
+}
+body[data-background] .page:has(#library:not([hidden])) {width:min(41%,var(--shelf-width,890px))}
+.page:before {
+  content:"";pointer-events:none;position:absolute;z-index:-1;
+  inset:calc(clamp(54px,46vh - 219px,260px) - 70px) -4vw -15px -4vw;
+  background:linear-gradient(to bottom,transparent,#080c1399 14%,#080c1377 80%,transparent);
+  mask-image:linear-gradient(90deg,transparent,#000 10% 89%,transparent);
+}
+.page:has(.content:not([hidden]),.dx-list:not([hidden]),.dx-options:not([hidden])):before {
+  background:linear-gradient(to bottom,transparent,#080c13de 73px,#080c13ed calc(100% - 65px),transparent);
+}
+header {align-items:center}
+body h1 {font:400 clamp(36px,3vw,48px)/1.08 Plex,"Segoe UI",sans-serif;letter-spacing:-.052em;-webkit-text-stroke:.012em;margin-left:-.03em}
+body .identity {font:inherit;color:#b1bcc9;line-height:1.55;max-width:52ch;margin:.42em 0 0}
+#profile-links {display:flex;flex-wrap:wrap;gap:4px 20px;align-self:baseline}
+#profile-links a {font-size:15px;color:#b4bfcb}
+#profile-links a:hover {color:#fff;text-decoration:underline}
+.site-main {position:relative}
+body .tabs {margin:clamp(28px,5vh,58px) 0 0;gap:clamp(18px,2vw,34px);border-color:var(--line);overflow:visible}
+body .tabs button {font:inherit;font-weight:400;letter-spacing:-.01em;color:var(--muted);padding:10px 0 12px;border-bottom:1px solid transparent}
+body .tabs button[aria-selected=true],body .tabs #university[aria-expanded=true] {border-bottom:1px solid var(--text);color:var(--text)}
+body .tabs button:hover {color:#fff}
+#library .dx-layout {font:inherit;padding:0}
+#library .dx-tools {position:absolute;top:4px;right:-6px;gap:1px;margin:0;color:#a6acb2;min-height:36px}
+#library .dx-tools button {border-radius:0;min-height:36px;min-width:36px}
+#library .dx-tools .dx-filter {margin:0;color:inherit}
+#library .dx-filter::after {display:none}
+#library .dx-tools button[aria-expanded=true],#library .dx-tools button[aria-pressed=true] {color:white;background:none}
+#library .dx-tools:has(.dx-search:not([hidden])) {position:static;padding:11px 0 0}
+#library .dx-tools:has(.dx-search:not([hidden])) .find-toggle svg {display:none}
+#library .dx-tools:has(.dx-search:not([hidden])) .find-toggle::before {content:"×";font-size:23px}
+#library .dx-search svg {display:none}
+#library .dx-search input {max-width:100%;font-size:16px}
+#library .dx-tools .dx-count {font-size:15px}
+#library .dx-options {font-size:15px;gap:10px;padding-top:10px}
+#library .dx-options select,#library #readingFilter {font-size:15px;width:auto}
+#library .dx-rail {--h:clamp(208px,min(18.9vw,31vh),338px);padding:35px 0 9px;gap:1px}
+#library .dx-rail .dx-spine {border-radius:2px 2px 0 0}
+#library .dx-rail .dx-spine.separate {margin-inline-start:5px}
+#library .dx-spine[data-read=Read]::before {display:none}
+#library .track {margin:1px 0 0;background:linear-gradient(transparent 7px,#ffffff20 7px 8px,transparent 8px)}
+#library .track i {background:#a4a9b0;height:2px}
+#library .dx-now {color:#b4b8be;font-size:15px}
+#library .dx-under {gap:0;margin-right:-7px}
+#library .dx-under button {width:38px;height:40px}
+#library .dx-list {margin-top:12px}
+#library .dx-list small {font-size:14px}
+#courses {gap:4px 22px}
+#courses button,.actions button,.browse {font-size:16px}
+body .content {padding:16px 0}
+.content > h2 {font:700 1.4em/1.2 Plex,sans-serif;letter-spacing:-.04em}
+.content > h2:has(+ .section-intro[hidden]) {display:none}
+.content p,.content .entry-body {font-size:1em;line-height:1.6}
+.content .entry-summary {display:block;margin:4px 0;color:var(--muted);font-size:.94em}
+.published-entry {padding:0}
+.published-entry > summary {padding:14px 0}
+.published-entry > summary:hover,.homework summary,.solution summary {color:var(--accent)}
+.homework,.solution {padding:.4em 0}
+.entry-content {overflow-wrap:anywhere;padding-bottom:16px}
+.entry-content pre {overflow:auto}
+@media(min-width:861px) and (max-width:1080px) {
+  body .tabs {gap:15px}
+  body .tabs button {font-size:16px}
+  #library .dx-tools button {min-width:31px}
+}
+@media(max-width:860px) {
+  body[data-background]:not([data-studio]) .page,body[data-background] .page:has(#library:not([hidden])) {
+    width:auto;padding:clamp(162px,35svh,360px) 0 44px;margin:0 5vw
+  }
+  .page:before {inset:calc(clamp(162px,35svh,360px) - 56px) -5vw 0; mask-image:none}
+  body h1 {font-size:34px}
+  body .identity {font-size:15px}
+  body .tabs {gap:5vw;justify-content:flex-start;flex-wrap:wrap;margin-top:22px}
+  body .tabs button {font-size:16px}
+  #library .dx-rail {--h:clamp(185px,53vw,257px);padding-top:18px}
+  #library .dx-tools,#library .dx-tools:has(.dx-search:not([hidden])) {position:static;justify-content:flex-end;margin:6px -8px -10px 0;padding:0}
+  #library .dx-tools button {min-width:42px;min-height:42px}
+  #library .dx-tools .dx-count {display:none}
+  #courses {gap:8px 16px}
+}
+.project {padding:8px 0 14px}
+.project h3 {font-size:1.18em;letter-spacing:-.02em;margin:0 0 .25em}
+.project p {color:#bac6d1}
+@media(max-width:860px) {
+  body .tabs {padding:0;mask-image:none;box-shadow:none;border-bottom:1px solid var(--line)}
+}
+.site-main {container-type:inline-size}
+@container (max-width:380px) {
+  #library .dx-tools {position:static;justify-content:flex-end;margin:6px -6px -8px 0}
+  #library .dx-rail {padding-top:18px}
+}
+body .site-main {margin-top:clamp(22px,4.2vh,48px)}
+body .site-main .tabs {margin-top:0}
+@media(max-width:860px) {
+  body .site-main {margin-top:22px}
+}
+
+#courses {flex-wrap:wrap;padding-top:16px}
+#courses button {font-size:15px}
+.notes {font-size:16px;line-height:1.62;color:#c6d0dc}
+.notes a,.notes button {color:#d8e6f4;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#8baec980}
+.notes a:hover,.notes button:hover {text-decoration-color:currentColor}
+.notes button {border:none;background:none;padding:0}
+.notes h3 {font-size:1.17em;letter-spacing:-.02em;margin:18px 0 6px;color:var(--text)}
+.notes h3:first-child {margin-top:2px}
+.notes p {color:inherit;margin:0 0 14px}
+.notes details {border-top:1px solid var(--line);margin:0}
+.notes summary {cursor:pointer;line-height:1.36;list-style:none;padding:15px 28px 15px 0;position:relative;color:#e3eaf1}
+.notes summary::-webkit-details-marker {display:none}
+.notes summary:after {position:absolute;right:3px;top:17px;content:"";width:7px;height:7px;border-right:1px solid currentColor;border-bottom:1px solid currentColor;transform:rotate(45deg);transition:transform .18s}
+.notes details[open] summary:after {transform:rotate(225deg);top:20px}
+.notes details[open] {padding-bottom:8px}
+.notes .equation {color:#f1e4cd;white-space:pre-wrap;overflow-wrap:anywhere;font:16px/1.55 "Cambria Math",Georgia,serif;margin:10px 0 14px}
+.notes .source-bar {display:flex;gap:18px;align-items:center;margin:20px 0 0;font-size:15px}
+.notes .source-bar span {margin-right:auto;color:#a8bed2}
+.notes pre {tab-size:4;max-width:100%;overflow-x:auto;border-left:1px solid #9dbeda66;padding:6px 0 6px 16px;font:14px/1.65 Consolas,monospace;color:#e1e9f2}
+.notes pre code {font:inherit}
+.notes .reference {display:flex;align-items:center;gap:18px;margin:5px 0 22px;text-decoration:none}
+.reference img {width:86px;height:auto;box-shadow:0 5px 12px #0008}
+.reference span {display:block}
+.reference span span {font-size:15px;color:var(--muted);margin-top:4px}
+.reference:hover span:first-line {text-decoration:underline}
+.notes .trace {display:flex;flex-wrap:wrap;gap:9px 18px;font-size:15px}
+.notes .trace output {flex-basis:100%;font-family:Consolas,monospace;font-size:14px;color:#f1dfbf;word-break:normal}
+.notes .trace button:disabled {color:#798495;text-decoration:none;cursor:default}
+body .entry-list:has(> .notes),body .entry-list:has(> .project) {display:block}
+@media(min-width:861px) and (max-width:1080px) {
+  body[data-background]:not([data-studio]) .page,body[data-background] .page:has(#library:not([hidden])) {width:43%}
+}
+@media(max-height:520px) and (orientation:landscape) {
+  body[data-background]:not([data-studio]) .page,body[data-background] .page:has(#library:not([hidden])) {padding-top:35px}
+  .page:before {top:0}
+}
+.notes .trace output {white-space:pre-wrap}
+#math-1 .equation {font:15px/1.48 Consolas,monospace}
+

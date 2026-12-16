@@ -1,0 +1,2 @@
+import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} from 'node:url';
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');const read=p=>fs.readFileSync(path.join(root,p),'utf8');const result=read('src/index.template.html').replace(/@@DX_SOURCE:(src\/[\w/.-]+)@@/g,(_,p)=>read(p));fs.writeFileSync(path.join(root,'index.html'),result);console.log('Built index.html');

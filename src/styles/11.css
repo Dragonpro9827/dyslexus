@@ -1,0 +1,11 @@
+
+ body[data-background]:not([data-studio]) .page,body[data-background]:not([data-studio]) .page:has(#library:not([hidden])){padding-top:clamp(58px,12vh,140px)}
+ body:not([data-studio]) .page:before{top:calc(clamp(58px,12vh,140px) - 70px)}
+ body:not([data-studio]) #admin-in{position:fixed;right:max(22px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:8;color:#aab3c0;font:12px system-ui,sans-serif;letter-spacing:.02em;opacity:.76;text-decoration:none;padding:7px 10px;background:#050a1499;border-radius:4px}
+ body:not([data-studio]) #admin-in:hover{color:white;opacity:1}body.exploring #admin-in{visibility:hidden}
+ #library .dx-isbn-fact{grid-column:1/-1}#library .dx-isbn-fact button{background:none;border:none;padding:0;text-align:left;color:inherit;font:inherit;font-variant-numeric:tabular-nums;cursor:copy}
+ #library .dx-board{overflow:hidden}#library .dx-board>img{max-width:none;max-height:none}
+ #library .dx-cloth{background:#24252c;justify-content:center;gap:14px;color:#c9cbd2}#library .dx-cloth strong{font-weight:500}#library .dx-cloth small{color:#a7aab2}
+ @media(max-width:860px){body[data-background]:not([data-studio]) .page,body[data-background]:not([data-studio]) .page:has(#library:not([hidden])){padding-top:clamp(120px,calc(31svh - 28px),275px)}body:not([data-studio]) .page:before{top:calc(clamp(120px,31svh - 28px,275px) - 56px)}}
+ @media(max-height:520px) and (orientation:landscape){body[data-background]:not([data-studio]) .page,body[data-background]:not([data-studio]) .page:has(#library:not([hidden])){padding-top:24px}}
+ 

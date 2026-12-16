@@ -1,0 +1,235 @@
+
+/* The click target stays put. Only the photographed binding moves. */
+#library .dx-rail .dx-spine.has-case,
+#library .dx-rail:not(.moving) .dx-spine.has-case:is(:hover,:focus-visible) {
+  isolation:auto;
+  overflow:visible;
+  background:transparent;
+  box-shadow:none;
+  transform:none;
+  transition:none;
+}
+#library .dx-spine.has-case::after {display:none}
+#library .dx-spine.has-case .dx-case {
+  display:block;
+  position:absolute;
+  inset:0;
+  overflow:hidden;
+  background-color:var(--tone);
+  border-radius:3px 3px 1.5px 1.5px;
+  box-shadow:0 3px 5px #0009,1px 0 2px #0009;
+  transition:transform 240ms cubic-bezier(.15,.7,.25,1),filter .24s;
+}
+#library .dx-case::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  box-shadow:inset 0 1px #fff3,inset 0 -2px 3px #0005;
+  background:linear-gradient(90deg,#09070360,transparent 11%,#fff2 19%,transparent 44% 80%,#150e0530 96%,#0a080679);
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  #library .dx-rail:not(.moving) .has-case:is(:hover,:focus-visible) .dx-case {
+    transform:translateY(-5px);
+    filter:brightness(1.055);
+  }
+  #library .dx-rail.moving .has-case .dx-case {transition:none}
+}
+#library .has-case.lifted .dx-case,#library .has-case.lifted::before {visibility:hidden}
+#library .dx-filter.has-filter {color:var(--accent);box-shadow:inset 0 -1px currentColor}
+
+/* A native top layer keeps keyboard focus and Escape behavior without a card. */
+#library .dx-dialog.dx-held {
+  position:fixed;
+  inset:0;
+  margin:0;
+  padding:0;
+  width:100%;
+  height:100%;
+  max-width:none;
+  max-height:none;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  background:none;
+  overflow:auto;
+  font:inherit;
+}
+#library .dx-dialog.dx-held::backdrop {
+  background:rgba(4,8,14,.57);
+  backdrop-filter:blur(5px) brightness(.84);
+  animation:veil-in 460ms ease both;
+}
+@keyframes veil-in {from {opacity:0} to {opacity:1}}
+@keyframes veil-out {from {opacity:1} to {opacity:0}}
+#library .dx-held.returning::backdrop {animation:veil-out 490ms ease both}
+#library .dx-held .dx-sheet {
+  display:grid;
+  min-height:100%;
+  background:none;
+}
+#library .dx-held .dx-close {
+  position:fixed;
+  z-index:5;
+  top:max(16px,env(safe-area-inset-top));
+  right:max(16px,env(safe-area-inset-right));
+  width:44px;
+  height:44px;
+}
+#library .dx-held .dx-details {
+  display:grid;
+  grid-template-columns:max-content minmax(0,min(34vw,385px));
+  place-content:center;
+  gap:clamp(54px,8vw,148px);
+  align-items:center;
+  padding:58px 6vw;
+  min-height:0;
+  background:none;
+}
+#library .dx-held .dx-caption {
+  text-shadow:0 2px 12px #07090bbb;
+  transition:opacity .18s;
+  overflow-wrap:anywhere;
+  color:#e7e9ed;
+}
+#library .dx-held.returning .dx-caption {opacity:0}
+#library .dx-caption h3 {
+  margin:0;
+  font-family:inherit;
+  font-weight:500;
+  font-size:clamp(23px,2.4vw,36px);
+  line-height:1.16;
+  letter-spacing:-.034em;
+  text-wrap:balance;
+}
+#library .dx-caption .dx-byline {font-size:clamp(17px,1.42vw,21px);margin:10px 0 0;color:#e3e7edcc}
+#library .dx-caption .dx-edition-note {font-size:15px;margin:17px 0 0;color:#dbe2ecc0}
+
+#library .dx-caption .dx-reading-note {font-size:15px;margin:6px 0 0;color:#dbe2ecc0}
+
+/* Only the front, spine and head of a book are visible at this angle. */
+.dx-holder {
+  --bh:min(59dvh,44vw,626px);
+  --bw:calc(var(--bh) * var(--aspect));
+  --bd:calc(var(--bh) * var(--depth));
+  width:var(--bw);
+  height:var(--bh);
+  user-select:none;
+  pointer-events:none;
+}
+.dx-travel,.dx-lens,.dx-volume {position:relative;width:100%;height:100%}
+.dx-lens {perspective:calc(var(--bh) * 4.347826)}
+.dx-volume {
+  transform-style:preserve-3d;
+  transform:rotateZ(0deg) rotateX(-13deg) rotateY(33deg);
+}
+.dx-board,.dx-binding,.dx-paper,.dx-rear {
+  position:absolute;
+  top:0;
+  left:0;
+  height:100%;
+  width:100%;
+  backface-visibility:hidden;
+  background-color:var(--tone);
+}
+.dx-board,.dx-binding {overflow:hidden}
+.dx-board {
+  transform:translateZ(calc(var(--bd)*.5));
+  border-radius:1.2% 2% 2% 1.2% / .5% 1% 1% .5%;
+}
+.dx-board img,.dx-binding img {
+  position:absolute;
+  display:block;
+  inset:0;
+  width:100%;
+  height:100%;
+  max-height:none;
+  object-fit:fill;
+}
+.dx-board::after,.dx-binding::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  pointer-events:none;
+}
+.dx-board::after {
+  background:linear-gradient(90deg,#0004 0%,#fff2 1.6%,transparent 2.8%,#100c0c36 4.2%,#fff2 5.2%,transparent 8%),
+    linear-gradient(138deg,#fff3 0%,#fffaeb0a 40%,transparent 58%,#07030732);
+  box-shadow:inset 0 1px #fff9,inset -1px 0 #fff4,inset 0 -2px 4px #0004;
+}
+.dx-binding {
+  width:calc(var(--bd) + 1px);
+  left:calc(var(--bd) * -.5 - .5px);
+  transform:rotateY(-90deg);
+  display:grid;
+  place-items:center;
+  border-radius:6% 3% 3% 6% / .5%;
+}
+.dx-binding span {writing-mode:vertical-rl;font:600 calc(var(--bh)*.044)/1.1 Georgia,serif;text-align:center;padding:8% 0;color:#f6eedc}
+.dx-binding::after {
+  background:linear-gradient(90deg,#05050899,#08050530 13%,#fff1 31%,#08050228 62%,#07060666 98%,#0007),
+    linear-gradient(#fff2,transparent 40%,#0003);
+  box-shadow:inset 0 2px #fff4,inset 0 -2px #05040355;
+}
+.dx-paper {
+  top:calc(var(--bd)*-.5 + 2px);
+  height:var(--bd);
+  transform:rotateX(90deg);
+  background:repeating-linear-gradient(#b69d8015 0 1px,#53422e20 1px 2px),linear-gradient(90deg,#917c60,#e4d6ba 18%,#fcf9e9);
+  border-block:2px solid var(--tone);
+  box-shadow:inset 0 1px 5px #362b2088;
+}
+.dx-rear {
+  transform:translateZ(calc(var(--bd)*-.5));
+  box-shadow:-8px 15px 26px #0008,-27px 48px 80px #000a;
+}
+.dx-cloth {
+  position:absolute;
+  inset:0;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  align-items:center;
+  text-align:center;
+  padding:11% 8% 10% 12%;
+  color:#fff1ce;
+  container-type:inline-size;
+  background:repeating-linear-gradient(10deg,#fff0 0 1px,#fff1 1px 1.5px,transparent 1.5px 2px),
+    linear-gradient(165deg,#070d2077,#010714dc),var(--tone);
+}
+.dx-cloth strong {font:400 2em/1.03 Georgia,serif;text-wrap:balance;letter-spacing:-.04em;overflow-wrap:anywhere}
+.dx-cloth canvas {display:block;width:87%;min-height:0;object-fit:contain}
+.dx-cloth small {font:500 6.4cqw/1.4 Georgia,serif;font-variant:small-caps;letter-spacing:.07em}
+
+@media(max-width:680px) and (orientation:portrait) {
+  #library .dx-held .dx-details {grid-template-columns:100%;gap:44px;text-align:center;padding:60px 7vw 32px}
+  .dx-holder {--bh:min(49dvh,83vw);justify-self:center}
+  #library .dx-caption .dx-byline {margin-top:5px}
+  #library .dx-caption .dx-edition-note {margin-top:10px}
+}
+@media(max-height:500px) and (orientation:landscape) {
+  #library .dx-held .dx-details {padding:32px 7vw}
+  .dx-holder {--bh:66dvh}
+}
+@media(prefers-reduced-motion:reduce) {
+  #library .dx-dialog.dx-held::backdrop {animation:none}
+}
+
+@media (hover:hover) and (pointer:fine) and (max-width:860px) {
+  #library .dx-rail {padding-top:31px}
+}
+#library .dx-held .dx-caption {user-select:text}
+#library .dx-held .dx-close:focus:not(:focus-visible) {outline:none}
+#library .dx-held .dx-close:focus-visible {outline-offset:0}
+
+/* The bookmark travels with the binding. */
+#library .dx-rail .has-case:is([data-read=Reading],[data-read=Rereading],[data-read=Paused])::before {display:none}
+#library .has-case:is([data-read=Reading],[data-read=Rereading],[data-read=Paused]) .dx-case span::before {display:none}
+#library .has-case:is([data-read=Reading],[data-read=Rereading],[data-read=Paused]) .dx-case::after {
+  background:
+    linear-gradient(var(--marker,#c29251) 0 0) 78% 0 / 6px 15px no-repeat,
+    linear-gradient(90deg,#09070360,transparent 11%,#fff2 19%,transparent 44% 80%,#150e0530 96%,#0a080679);
+}
+#library .has-case[data-read=Paused] {--marker:#99a3ae}
+

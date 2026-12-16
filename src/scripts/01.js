@@ -1,0 +1,1 @@
+window.dxPerfAsset=function(p){return typeof p==='string'&&p.startsWith('assets/perf/')&&location.hostname.endsWith('.workers.dev')?'https://dragonpro9827.github.io/dyslexus/'+p:p};
