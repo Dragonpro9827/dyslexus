@@ -44,24 +44,22 @@
   panel('Edit '+b.title,({form,state,save,busy,dialog})=>{
    const title=node('small',b.author+' · '+b.isbn,'wide');form.append(title);
    const year=field('Edition year',b.year,{type:'number',min:1400,max:new Date().getFullYear()}),pages=field('Pages',b.pages,{type:'number',min:1,max:100000}),rating=field('Rating',b.rating,{choices:[['','Not rated'],...Array.from({length:5},(_,i)=>[String(i+1),(i+1)+' / 5'])]});
-   const cover=field('Front cover URL (empty = automatic)',b.atlasCover||'',{wide:true,placeholder:'https://…'});
+   const effective=window.dxCoverSources?.(b)?.[0]||'';const old=b.atlasCover||'';const cover=field('Front cover URL (empty = reviewed edition)',old&&effective===safeImage(old)?old:'',{wide:true,placeholder:'https://…'});
    const hide=field('Hide incorrect front cover','',{type:'checkbox',wide:true});hide.wrap.className='owner-check wide';hide.el.checked=!!b.atlasHideCover;
    const img=node('img',null,'owner-cover-preview');img.alt='Selected cover';img.referrerPolicy='no-referrer';
    const control=node('div',null,'owner-cover-controls wide');const upload=field('Upload your front cover','',{type:'file',wide:true});upload.el.accept='image/jpeg,image/png,image/webp,image/avif';
    const search=node('div',null,'owner-tools');for(const [text,u] of Object.entries(b.lookupLinks||{'ISBN search':'https://openlibrary.org/isbn/'+encodeURIComponent(b.isbn)})){const a=link(text,u);a.target='_blank';a.rel='noopener noreferrer';search.append(a)}
-   const sources=[b.referenceCover,b.cover,...(b.repairCovers||[]),...(b.coverCandidates||[])].filter(Boolean).map(safeImage).filter(Boolean);const choices=field('ISBN cover candidates','',{wide:true,choices:[['','Choose a cover…'],...Array.from(new Set(sources)).map((s,i)=>[s,'Candidate '+(i+1)+' · '+new URL(s).hostname])]});
-   const imageText=node('small','Leave automatic to keep the current working source. Choose a candidate only when it matches your copy.','wide');
-   let dataPhoto='',crop=b.atlasCrop||null;
-   function render(){const u=safeImage(dataPhoto||cover.el.value)||safeImage(b.referenceCover)||safeImage(b.cover)||sources[0];img.hidden=!u||hide.el.checked;if(u)img.src=u;}
-   cover.el.oninput=()=>{dataPhoto='';crop=cover.el.value===b.referenceCover?b.referenceCrop||null:cover.el.value===b.atlasCover?b.atlasCrop||null:null;render()};
-   choices.el.onchange=()=>{if(!choices.el.value)return;cover.el.value=choices.el.value;cover.el.oninput();hide.el.checked=false;render()};
-   const candidates=node('div',null,'dx-review-candidates wide');for(const src of [...new Set(sources)]){if(!src.startsWith('https:'))continue;const pick=button('Choose',()=>{cover.el.value=src;cover.el.oninput();hide.el.checked=false;render()});const thumb=node('img');thumb.src=src;thumb.alt='Unverified candidate';thumb.loading='lazy';thumb.referrerPolicy='no-referrer';pick.prepend(thumb);candidates.append(pick)}form.append(candidates);
+   const imageText=node('small','The preview uses reviewed artwork. To use a different physical cover, upload a photo or paste a direct image URL and confirm it.','wide');
+   let dataPhoto='',crop=cover.el.value?b.atlasCrop||null:null;
+   function render(){const u=safeImage(dataPhoto||cover.el.value)||window.dxCoverSources?.({...b,atlasCover:null,atlasCrop:null,atlasHideCover:false})?.[0]||'';img.hidden=!u||hide.el.checked;if(u)img.src=u;else img.removeAttribute('src');}
+   cover.el.oninput=()=>{dataPhoto='';crop=cover.el.value?[0,0,1,1]:null;render()};
+   const reviewed=button('Use reviewed cover',()=>{dataPhoto='';cover.el.value='';crop=null;hide.el.checked=false;render()});control.append(reviewed);
    upload.el.onchange=async()=>{if(!upload.el.files[0])return;busy(true);try{dataPhoto=await jpeg(upload.el.files[0]);cover.el.value='';crop=null;hide.el.checked=false;state.textContent='Photo ready to publish.';render()}catch(e){state.textContent=e.message}finally{busy(false)}};
    hide.el.onchange=render;
-   control.append(img,upload.wrap);form.append(year.wrap,pages.wrap,rating.wrap,cover.wrap,choices.wrap,control,hide.wrap,imageText,search);render();
+   control.append(img,upload.wrap);form.append(year.wrap,pages.wrap,rating.wrap,cover.wrap,control,hide.wrap,imageText,search);render();
    if(preview){save.textContent='Apply in preview';state.textContent='Local preview only';}
    form.onsubmit=async e=>{e.preventDefault();busy(true);try{
-    const v=dataPhoto||cover.el.value.trim();if(v&&!safeImage(v))throw Error('Enter a valid HTTPS image URL.');
+    const v=dataPhoto||cover.el.value.trim();if(v&&!safeImage(v))throw Error('Enter a valid HTTPS image URL.');if(v&&v!==old&&!dataPhoto&&!confirm('Use this exact image for your physical copy?')){busy(false);return;}
     const payload={id:b.id,isbn:b.isbn,revision:b.atlasRevision||0,year:year.el.value?Number(year.el.value):null,pages:pages.el.value?Number(pages.el.value):null,rating:rating.el.value?Number(rating.el.value):null,atlasCover:v||null,atlasHideCover:hide.el.checked,atlasCrop:v&&!hide.el.checked?crop:null};
     const result=preview?{override:{...payload,revision:payload.revision+1}}:await request('/api/atlas/books','PUT',payload);
     if(!result.override)throw Error('The server did not confirm the update.');dialog.close();onSaved(result.override);

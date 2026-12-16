@@ -215,13 +215,14 @@
     "originalYear": 1951,
     "pages": 234,
     "pageCandidate": null,
-    "editionFamily": "Tim White / Granada–Grafton",
-    "referenceCover": "assets/reviewed-covers/cf2f88a20c80ad3f8a78.jpg",
+    "editionFamily": "Tim White Granada/Grafton",
+    "referenceCover": "assets/edition-covers/9780586010808-front.jpg",
     "candidates": [
       "https://images02.nicepage.com/f772c7d5668f1dd1f3ae2d3e/d3b0856862415686ba8586fd/foundgranada84-87.jpg",
       "https://richarddalbyslibrary.com/cdn/shop/files/2025_05_0511_15OfficeLens_14_1024x1024%402x.jpg?v=1746515482"
     ],
-    "verification": "existing-reference-not-independently-checked"
+    "verification": "owner-confirmed-artwork-family / front-only local asset",
+    "referenceCrop": null
   },
   {
     "id": "local-9780586013557",
@@ -232,12 +233,13 @@
     "originalYear": 1952,
     "pages": 240,
     "pageCandidate": null,
-    "editionFamily": "Tim White / Granada–Grafton",
-    "referenceCover": "assets/reviewed-covers/7d28aa5fca038082b874.jpg",
+    "editionFamily": "Tim White Granada/Grafton",
+    "referenceCover": "assets/edition-covers/9780586013557-front.jpg",
     "candidates": [
       "https://4.bp.blogspot.com/-dxggFNnlMbc/TmVFC1V0fXI/AAAAAAAAVG0/F29t3-K5D18/s1600/Granada-1355-y%2BAsimov%2BFoundation%2Band%2BEmpire.jpg"
     ],
-    "verification": "existing-reference-not-independently-checked"
+    "verification": "owner-confirmed-artwork-family / front-only local asset",
+    "referenceCrop": null
   },
   {
     "id": "local-9780586017135",
@@ -248,12 +250,13 @@
     "originalYear": 1953,
     "pages": 240,
     "pageCandidate": null,
-    "editionFamily": "Tim White / Granada–Grafton",
-    "referenceCover": "assets/reviewed-covers/dc3012e9c513ec5cb84d.jpg",
+    "editionFamily": "Tim White Granada/Grafton",
+    "referenceCover": "assets/edition-covers/9780586017135-front.jpg",
     "candidates": [
       "https://1.bp.blogspot.com/-s38yyVah-GM/TmVFIT7qjRI/AAAAAAAAVG4/aPfYbkrlfzY/s1600/Granada-1713-w%2BAsimov%2BSecond%2BFoundation.jpg"
     ],
-    "verification": "existing-reference-not-independently-checked"
+    "verification": "owner-confirmed-artwork-family / front-only local asset",
+    "referenceCrop": null
   },
   {
     "id": "local-9780586058398",
@@ -264,12 +267,13 @@
     "originalYear": 1982,
     "pages": 432,
     "pageCandidate": null,
-    "editionFamily": "Tim White / Granada–Grafton",
-    "referenceCover": "assets/reviewed-covers/2a93f6b4b4556a78e0ab.jpg",
+    "editionFamily": "Tim White Granada/Grafton",
+    "referenceCover": "assets/edition-covers/9780586058398-front.jpg",
     "candidates": [
       "https://3.bp.blogspot.com/-lc_xlJsSyPs/TmVGm-_6wyI/AAAAAAAAVG8/2UmmbykbMXw/s1600/Granada-5839-d%2BAsimov%2BFoundations%2BEdge.jpg"
     ],
-    "verification": "existing-reference-not-independently-checked"
+    "verification": "owner-confirmed-artwork-family / front-only local asset",
+    "referenceCrop": null
   },
   {
     "id": "local-9780586071106",
@@ -280,12 +284,13 @@
     "originalYear": 1986,
     "pages": 510,
     "pageCandidate": null,
-    "editionFamily": "Tim White / Granada–Grafton",
-    "referenceCover": null,
+    "editionFamily": "Tim White Granada/Grafton",
+    "referenceCover": "assets/edition-covers/9780586071106-front.jpg",
     "candidates": [
       "https://pictures.abebooks.com/inventory/32082287921._SL300_.jpg"
     ],
-    "verification": "needs-review"
+    "verification": "owner-confirmed-artwork-family / front-only local asset",
+    "referenceCrop": null
   },
   {
     "id": "local-9780586071113",
@@ -296,12 +301,13 @@
     "originalYear": 1988,
     "pages": 460,
     "pageCandidate": null,
-    "editionFamily": "Tim White / Granada–Grafton",
+    "editionFamily": "Tim White Granada/Grafton",
     "referenceCover": "assets/reviewed-covers/9ebfac8cbd643793d9ea.jpg",
     "candidates": [
       "https://2.bp.blogspot.com/_XhAzekAG0tg/TG2Sukdg7XI/AAAAAAAAEXQ/-v6dZ1qkbDo/s640/PRELUDE%2BTO%2BFOUNDATION.jpg"
     ],
-    "verification": "existing-reference-not-independently-checked"
+    "verification": "owner-confirmed-artwork-family / front-only local asset",
+    "referenceCrop": null
   },
   {
     "id": "local-9780008279554",
@@ -348,7 +354,7 @@
     "originalYear": 1982,
     "pages": 688,
     "pageCandidate": 688,
-    "editionFamily": "Owner-confirmed painted Voyager style (individual cover review pending)",
+    "editionFamily": "Painted Voyager",
     "referenceCover": "assets/reviewed-covers/c75ae8ee0cd4c85db556.jpg",
     "candidates": [
       "https://covers.openlibrary.org/b/isbn/9780586057247-L.jpg?default=false",
@@ -356,7 +362,8 @@
       "https://books.google.com/books/content?vid=ISBN9780586057247&printsec=frontcover&img=1&zoom=1",
       "https://4.bp.blogspot.com/-_BAqsPEFrio/T0kvo6peVqI/AAAAAAAAXOQ/uKHERFpjM6I/s1600/Voyager-05724-p%2BAsimov%2BComplete%2BRobot.jpg"
     ],
-    "verification": "existing-reference-not-independently-checked"
+    "verification": "owner-confirmed-artwork-family / front-only local asset",
+    "referenceCrop": null
   },
   {
     "id": "local-9780586008355",
@@ -458,7 +465,7 @@
     "originalYear": null,
     "pages": null,
     "pageCandidate": 324,
-    "editionFamily": "Tor / film tie-in",
+    "editionFamily": "2013 film tie-in",
     "referenceCover": "assets/edition-covers/9780765370624.jpg",
     "candidates": [
       "https://covers.openlibrary.org/b/isbn/9780765370624-L.jpg?default=false",
@@ -468,7 +475,8 @@
       "https://images.macmillan.com/folio-assets/macmillan_us_frontbookcovers_350H/9780765370624.jpg",
       "https://covers.openlibrary.org/b/isbn/9780765370624-M.jpg?default=false"
     ],
-    "verification": "publisher-image-checked"
+    "verification": "owner-confirmed-artwork-family / front-only local asset",
+    "referenceCrop": null
   },
   {
     "id": "27f22ee3-b9ca-4656-94d5-56a312d825c2:0",
@@ -479,7 +487,7 @@
     "originalYear": null,
     "pages": null,
     "pageCandidate": 324,
-    "editionFamily": "Tor / film tie-in",
+    "editionFamily": "2013 film tie-in",
     "referenceCover": "assets/edition-covers/9780765370624.jpg",
     "candidates": [
       "https://covers.openlibrary.org/b/isbn/9780765370624-L.jpg?default=false",
@@ -489,7 +497,8 @@
       "https://images.macmillan.com/folio-assets/macmillan_us_frontbookcovers_350H/9780765370624.jpg",
       "https://covers.openlibrary.org/b/isbn/9780765370624-M.jpg?default=false"
     ],
-    "verification": "publisher-image-checked"
+    "verification": "owner-confirmed-artwork-family / front-only local asset",
+    "referenceCrop": null
   },
   {
     "id": "e85cf0a2-47a6-43e6-b5aa-d8f9b872ffec:1",

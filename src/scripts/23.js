@@ -666,7 +666,7 @@ document.addEventListener("DOMContentLoaded",()=>{
     const id = section.dataset.section;
     const options = settings?.sections[id];
     let items = entries.filter(
-      (entry) => entry.section === id && ID.test(entry.id),
+      (entry) => entry.section === id && ID.test(entry.id) && entry.id!=="dc71b2bf-75f4-4d7e-91de-f683f22ec1a9" && (studio || id!=="projects" || !/^CGG\s*\+$/i.test(String(entry.title||"").trim())),
     );
     renderedSections.set(id, [options?.layout, options?.sort]);
     if (!items.length) {

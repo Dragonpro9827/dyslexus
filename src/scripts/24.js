@@ -12,7 +12,10 @@ document.addEventListener("DOMContentLoaded",()=>{
     b.textContent=w.name;b.type="button";b.onclick=()=>api.focus(w.id);
     choices.append(b);
   }
-  let active=false,previous=null;
+  let active=false,previous=null,keyboard=false;
+  document.addEventListener("keydown",()=>{keyboard=true},true);
+  document.addEventListener("pointerdown",()=>{keyboard=false},true);
+  document.addEventListener("wheel",()=>{keyboard=false;const focus=document.activeElement;if(focus?.closest?.("#atlas-nav,#atlas-choices"))focus.blur();}, {passive:true,capture:true});
   function show(){
     const s=api.state(),on=s.mode!=="home";
     if(on&&!active)previous=document.activeElement;
@@ -26,8 +29,8 @@ document.addEventListener("DOMContentLoaded",()=>{
 
     info.querySelector("h2").textContent=s.name||"";
 
-    if(on)(back.hidden?close:back).focus({preventScroll:true});
-    else if(previous)(previous===document.body?enter:previous).focus({preventScroll:true});
+    if(keyboard){if(on)(back.hidden?close:back).focus({preventScroll:true});else if(previous?.isConnected)(previous===document.body?enter:previous).focus({preventScroll:true});}
+    else if(document.activeElement?.closest?.("#atlas-nav,#atlas-choices,.page"))document.activeElement.blur();
   }
   window.addEventListener("galaxy-change",show);
 

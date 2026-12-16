@@ -1,7 +1,8 @@
 document.addEventListener("DOMContentLoaded",()=>{
 (()=>{const studio=document.body.hasAttribute("data-studio");
-  const tabs = [...document.querySelectorAll('[role="tab"]')];
-  const courses = tabs.slice(2);
+  const allTabs = [...document.querySelectorAll('[role="tab"]')];
+  const courses = allTabs.slice(2);
+  const tabs=studio?allTabs:allTabs.slice(0,2);
   const group = document.createElement("button"),
     sub = document.createElement("div");
   group.textContent = "University";
@@ -14,6 +15,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   main.after(sub);
   main.append(group);
   sub.append(...courses);
+  if(!studio){group.hidden=true;sub.hidden=true;for(const tab of courses)document.getElementById(tab.getAttribute("aria-controls")).hidden=true;}
   let lastCourse = courses[0];
   group.onclick = () =>
     selectTab(lastCourse.getAttribute("aria-controls"), true);
@@ -33,7 +35,7 @@ document.addEventListener("DOMContentLoaded",()=>{
     if (!studio) preserveViewport();
     const current =
       tabs.find((t) => t.getAttribute("aria-controls") === id) || tabs[0];
-    sub.hidden = !courses.includes(current);
+    sub.hidden = !studio||!courses.includes(current);
     group.setAttribute("aria-expanded", String(!sub.hidden));
     if (!sub.hidden) lastCourse = current;
     tabs.forEach((tab) => {

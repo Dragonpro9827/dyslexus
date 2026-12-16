@@ -1202,20 +1202,10 @@ document.addEventListener("DOMContentLoaded",()=>{
         this.patrols(ctx);
       }
       for(const j of this.market.jobs) {
-        if(this.mode==="home" && j.from.i>3 && j.to.i>3)continue;
+        if(this.mode!=="home")continue;
+        if(j.from.i>3 && j.to.i>3)continue;
         if(this.mode==="world" && this.selected!==j.from && this.selected!==j.to)continue;
         this.convoy(ctx,j);
-      }
-      if(this.mode==="world"){
-        const p=this.bodies[0];
-        ctx.font="12px monospace";
-        for(let i=0;i<7;i++){
-          const a=i*1.89+t*(.098+i*.009),r=p.r*(1.1+.08*i);
-          const x=p.x+Math.cos(a)*r,y=p.y+Math.sin(a)*r*.58-Math.cos(a)*r*.28;
-          if(Math.sin(a)<0 && Math.hypot(x-p.x,y-p.y)<p.r)continue;
-          ctx.fillStyle=i%2?"#ffdda0":"#bad8f5";
-          ctx.fillText(i%2?"=[#]>":"-o-",x,y);
-        }
       }
       this.labels(ctx);
     }
@@ -1415,7 +1405,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   });
   // A gesture is a burst, including the OS-generated momentum tail. Never
   // change views twice in one burst. Trackpad pan/rotation is independent of zoom.
-  let wheelAt=-Infinity,wheelMode='',wheelSum=0,wheelLocked=false,wheelCanExit=false;
+  let wheelAt=-Infinity,wheelMode='',wheelSum=0,wheelLocked=false,wheelDirection=0;
   const wheelPixels=e=>{const scale=e.deltaMode===1?16:e.deltaMode===2?innerHeight:1;return [e.deltaX*scale,e.deltaY*scale]};
   const classicWheel=e=>e.deltaMode!==0||(!e.deltaX&&[100,120].includes(Math.abs(e.deltaY)));
   const scrollable=(target,dy)=>{
@@ -1431,9 +1421,9 @@ document.addEventListener("DOMContentLoaded",()=>{
     const target=e.target instanceof Element?e.target:document.body;
     const [dx,dy]=wheelPixels(e),now=performance.now(),mode=battle.mode;
     if(!dx&&!dy)return;
-    const fresh=now-wheelAt>180;
-    if(fresh){wheelMode=mode;wheelSum=0;wheelLocked=false;wheelCanExit=mode==='map'&&battle.camera.zoom<=1.015;}
-    wheelAt=now;
+    const dir=Math.sign(dy),fresh=now-wheelAt>180||(dir&&wheelDirection&&dir!==wheelDirection);
+    if(fresh){wheelMode=mode;wheelSum=0;wheelLocked=false;}
+    if(dir)wheelDirection=dir;wheelAt=now;
     if(wheelLocked||wheelMode!==mode){if(mode!=='home'||target===canvas)e.preventDefault();return;}
     const mouse=classicWheel(e),zoom=e.ctrlKey||e.shiftKey||mouse;
     const p=point(e),factor=Math.exp(-clamp(dy||dx,-180,180)*(e.ctrlKey?.009:.0028));
@@ -1447,10 +1437,13 @@ document.addEventListener("DOMContentLoaded",()=>{
     }
     e.preventDefault();
     if(mode==='map'){
-      if(!zoom&&wheelCanExit&&battle.camera.zoom<=1.015&&Math.abs(dy)>Math.abs(dx)&&dy<0){wheelSum+=dy;if(wheelSum<=-48){wheelLocked=true;api.home();}return;}
-      if(zoom)battle.moveMap(0,0,battle.camera.zoom*factor,p.x,p.y);
+      if(!e.ctrlKey&&!e.shiftKey&&Math.abs(dy)>Math.abs(dx)){
+        if(dy<0){if(battle.camera.zoom>1.015){battle.moveMap(0,0,battle.camera.zoom*Math.exp(clamp(dy,-180,0)*.006),battle.viewWidth*.5,battle.viewHeight*.474);wheelSum=0;}else{wheelSum+=dy;if(wheelSum<=-28){wheelLocked=true;api.home();}}}
+        else battle.moveMap(0,0,battle.camera.zoom*Math.exp(clamp(dy,0,150)*.002),p.x,p.y);
+        return;
+      }
+      if(e.ctrlKey||e.shiftKey)battle.moveMap(0,0,battle.camera.zoom*factor,p.x,p.y);
       else if(battle.camera.zoom>1.015)battle.moveMap(-dx,-dy,battle.camera.zoom);
-      else if(dy>0&&Math.abs(dy)>Math.abs(dx))battle.moveMap(0,0,battle.camera.zoom*Math.exp(clamp(dy,0,150)*.002),p.x,p.y);
     }else if(zoom){battle.worldScale=clamp(battle.worldScale*factor,.85,6);battle.schedule();}
     else battle.turnWorld(-dx,-dy);
   },{passive:false});
