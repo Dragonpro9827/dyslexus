@@ -20,8 +20,8 @@
       content="https://dyslexus-orbit-admin.robert-cirlanm.workers.dev"
     />
     <script>if(location.hostname.endsWith(".workers.dev")&&!document.querySelector("base")){const base=document.createElement("base");base.id="dx-assets";base.href="https://dragonpro9827.github.io/dyslexus/";document.head.append(base)}</script>
-<link rel="stylesheet" href="assets/build/site.580c4a13f5eefc33.css">
-<script defer src="assets/build/shelf.69e59470d23c5cd4.js"></script>
+<link rel="stylesheet" href="assets/build/site.e8f23801d0aa6bc4.css">
+<script defer src="assets/build/shelf.e97cbd48842f6d83.js"></script>
 <script defer src="assets/build/sky.48b5964e7504d3f1.js"></script>
 <script defer src="assets/build/journal.4f69911e73637c23.js"></script>
 <script>document.getElementById("dx-assets")?.remove()</script>
@@ -65,6 +65,7 @@
           >
             Projects
           </button>
+          <button type="button" role="tab" id="tab-arcade" aria-controls="arcade" aria-selected="false" tabindex="-1">Arcade</button>
           <button
             type="button"
             role="tab"
@@ -96,6 +97,10 @@
             Programming
           </button>
         </div>
+        <section id="arcade" role="tabpanel" aria-labelledby="tab-arcade" hidden>
+          <a class="project" href="arcade/orbital.html"><h3>Orbital ↗</h3><p>Use gravity to reach the beacon on one tank.</p></a>
+          <a class="project" href="arcade/signal-lost.html"><h3>Signal Lost ↗</h3><p>Tune in to five transmissions from a missing crew.</p></a>
+        </section>
         <section
           class="content"
           id="projects"

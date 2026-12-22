@@ -1589,3 +1589,6 @@ body.exploring #atlas-world :is(p,div){display:block!important}
   #atlas-world div {max-width:70vw}
   #fleet-log {bottom:48px}
 }
+#arcade .project {display:block;margin-top:24px;color:var(--text);text-decoration:none}
+#arcade .project:hover h3 {color:#ffd69a}
+#arcade p {margin:0;max-width:46ch;font-size:15px}
