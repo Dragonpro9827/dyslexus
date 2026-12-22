@@ -72,3 +72,55 @@ body:not([data-studio]) :is(button,a,input,select):focus-visible {
 @media(prefers-reduced-motion:reduce) {
   .page,#library .dx-rail,#library .dx-spine {transition:none!important;scroll-behavior:auto!important}
 }
+
+/* The map leaves its centre free for navigation. */
+body.exploring .page,body.wallpaper .page {visibility:hidden;transition:none}
+body.wallpaper :is(#atlas-nav,#atlas-world,#atlas-choices,#sky-tools,#fleet-log,.owner-bar) {visibility:hidden}
+body.mono-sky .scene {filter:grayscale(1)}
+body.wallpaper {overflow:hidden;cursor:none}
+#sky-tools,#fleet-log {position:fixed;left:clamp(18px,2.6vw,48px);z-index:3}
+#sky-tools {top:clamp(16px,3.8vh,44px);display:flex;gap:12px}
+#sky-tools[hidden],#fleet-log[hidden],#atlas-world[hidden],#atlas-choices[hidden] {display:none!important}
+:is(#sky-tools,#fleet-log,#surface-tools) button {
+  appearance:none;font:14px/1.4 var(--face);background:none;border:0;
+  color:#d5e0ed;padding:9px 5px;text-shadow:0 1px 5px #000;cursor:pointer
+}
+:is(#sky-tools,#fleet-log,#surface-tools) button:is(:hover,[aria-pressed=true]) {color:#ffd69a}
+#fleet-log {
+  bottom:calc(max(4vh,24px) + 52px);padding:10px 16px;
+  max-width:calc(100vw - 42px);background:#060c17ec;border-left:1px solid #edc184;
+  font:14px/1.45 var(--face);color:#e7edf5
+}
+#fleet-log strong,#fleet-log span {display:block}
+#fleet-log span {color:#edc184;font:12px/1.8 ui-monospace,monospace}
+#fleet-log button {font-size:13px;margin:0 12px 0 -5px;padding-block:5px}
+#atlas-world {pointer-events:auto!important;max-width:min(440px,90vw);isolation:isolate}
+#atlas-world::before {display:block;background:#040914ee;inset:-12px -24px -24px;filter:blur(14px)}
+body.exploring #atlas-world :is(p,div){display:block!important}
+#atlas-world p {max-width:48ch;color:#d4deea;text-wrap:pretty;font-size:14px}
+#atlas-world div {font-size:12px;font-variant-numeric:tabular-nums}
+#surface-tools {display:flex;align-items:center;margin:5px 0 0 -10px}
+#surface-tools button {min-width:40px;font-size:19px;padding:4px}
+#surface-tools #recenter {font:13px ui-monospace,monospace;min-width:54px}
+#atlas-choices {flex-wrap:nowrap;overflow-x:auto;justify-content:safe center;scrollbar-width:thin;background:linear-gradient(transparent,#060c17bc)}
+#atlas-choices button {flex:none}
+#atlas-choices::before {display:none}
+@media(max-width:860px){
+  #sky-tools {top:max(8px,env(safe-area-inset-top));left:12px;gap:6px}
+  #sky-tools button,#atlas-nav button {font-size:13px;padding:10px 4px}
+  #atlas-controls {gap:8px}
+  #fleet-log {bottom:calc(60px + env(safe-area-inset-bottom));left:14px}
+  #atlas-world {bottom:max(10px,env(safe-area-inset-bottom))}
+  #atlas-world p {font-size:13px}
+}
+@media(max-width:500px){
+  #sky-tools {top:calc(44px + env(safe-area-inset-top))}
+  #atlas-world h2 {font-size:23px}
+  #atlas-world p {max-width:95%}
+  #atlas-world div {font-size:11px}
+}
+@media(max-height:560px){
+  body.exploring #atlas-world p {display:none!important}
+  #atlas-world div {max-width:70vw}
+  #fleet-log {bottom:48px}
+}

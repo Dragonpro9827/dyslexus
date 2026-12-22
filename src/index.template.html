@@ -35,6 +35,8 @@
 <style id="dx-atlas-flight-polish">@@DX_SOURCE:src/styles/13.css@@</style>
 <style id="dx-research-edition">@@DX_SOURCE:src/styles/14.css@@</style>
 <style>@@DX_SOURCE:src/styles/public.css@@</style>
+<style>@@DX_SOURCE:src/styles/editor.css@@</style>
+<style>@@DX_SOURCE:src/styles/owner.css@@</style>
 </head>
   <body data-background="full">
     <div class="scene">
@@ -350,7 +352,22 @@
     </nav>
     <div id="atlas-world" hidden>
       <h2></h2><p></p><div></div>
+      <section id="surface-tools" aria-label="Planet zoom">
+        <button id="farther" aria-label="Zoom out">−</button>
+        <button id="recenter" title="Reset view">1×</button>
+        <button id="closer" aria-label="Zoom in">+</button>
+      </section>
     </div>
+    <nav id="sky-tools" hidden aria-label="Sky settings">
+      <button id="next-ship">Follow ship</button>
+      <button id="sky-pause">Pause</button>
+      <button id="mono" aria-pressed="false">Mono</button>
+      <button id="clear-sky" title="Hide controls (W)">Hide</button>
+    </nav>
+    <aside id="fleet-log" hidden aria-label="Tracked ship">
+      <strong></strong><span></span>
+      <button id="dock"></button><button id="untrack">Stop tracking</button>
+    </aside>
     <div id="atlas-choices" hidden aria-label="Choose a world"></div>
 
     <dialog id="editor" aria-label="Edit a local copy"></dialog>
