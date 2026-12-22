@@ -71,8 +71,11 @@ document.addEventListener("DOMContentLoaded",()=>{
 document.addEventListener("DOMContentLoaded",()=>{
 (()=>{const studio=document.body.hasAttribute("data-studio");
   const allTabs = [...document.querySelectorAll('[role="tab"]')];
-  const courses = allTabs.slice(2);
-  const tabs=studio?allTabs:allTabs.slice(0,2);
+  const courses = allTabs.slice(3);
+  const tabs=studio?allTabs.filter(tab=>tab.id!=='tab-arcade'):allTabs.slice(0,3);
+  allTabs[2].hidden=studio;
+  if(location.hostname.endsWith('.workers.dev'))
+    for(const a of document.querySelectorAll('#arcade a'))a.href='https://dragonpro9827.github.io/dyslexus/'+a.getAttribute('href');
   const group = document.createElement("button"),
     sub = document.createElement("div");
   group.textContent = "University";
