@@ -1,0 +1,74 @@
+/* Keep the sky clear on the right, with a soft falloff behind the text. */
+body[data-background]:not(.exploring):not([data-studio]) .page::before {
+  background:linear-gradient(transparent,#070c15d9 82px,#070c15b8 calc(100% - 64px),transparent);
+  inset-inline:-9vw;
+  bottom:-32px;
+  mask-image:linear-gradient(90deg,transparent,#000 15% 78%,transparent);
+}
+body:not([data-studio]) .signature h1 {
+  font:700 clamp(36px,3.35vw,54px)/1.08 var(--face);
+  letter-spacing:-.061em;
+  -webkit-text-stroke:0;
+  color:#f6f3eb;
+}
+body:not([data-studio]) #site-tagline {color:#b8c5d3;font-size:15px;margin-top:8px}
+body:not([data-studio]) #profile-links {align-self:center}
+#profile-links a {font-size:14px}
+#profile-links a::after {content:" ↗";color:#99acbd;font-size:.88em}
+body .site-main .tabs button[aria-selected=true] {border-color:#eacb9e;color:#fff4e2}
+body .site-main .tabs button:not([aria-selected=true]) {color:#bdc8d6}
+#library .dx-layout .dx-now {gap:12px;font-size:14px}
+#library .dx-layout .dx-now span:first-child {color:#f5f2eb}
+#library .dx-layout .dx-now span+span {color:#b4c1ce;font-size:13px}
+#library .dx-rail:not(.moving) .dx-spine:is(:hover,:focus-visible) {
+  transform:none!important;
+  filter:brightness(1.09);
+}
+#library .dx-rail:not(.moving) .has-case:is(:hover,:focus-visible) .dx-case {
+  transform:none;
+  filter:none;
+}
+#projects .entry-list .project h3 {font-size:20px;letter-spacing:-.035em;color:#f5f3ed}
+#projects .entry-list .project p {font-size:15px;line-height:1.6;color:#c5cfdb}
+#library .dx-held .dx-caption h3 {
+  font:400 clamp(32px,3.6vw,58px)/1.04 "Iowan Old Style",Georgia,serif;
+  letter-spacing:-.034em;
+  color:#fff6e8;
+  overflow-wrap:anywhere;
+}
+#library .dx-caption .dx-byline {font-size:clamp(16px,1.4vw,20px);color:#c4ceda}
+#library .dx-caption .dx-edition-note {font-size:14px;color:#dfc5a1}
+#library .dx-edition-facts .dx-edition-label {font:11px/1.4 ui-monospace,monospace;letter-spacing:.08em;color:#aab8ca}
+#library .dx-edition-facts .dx-edition-value {font-variant-numeric:tabular-nums}
+#projects .dx-clean-cgg {margin:24px 0 0;padding-bottom:24px;border-bottom:1px solid #ffffff24}
+#projects .dx-clean-cgg h3 {font-size:20px;font-weight:700;letter-spacing:-.035em;color:#f5f3ed}
+#projects .dx-clean-cgg p {font-size:15px;line-height:1.6;max-width:54ch;color:#c5cfdb}
+.dx-wishlist[hidden],#edit-trigger[hidden] {display:none!important}
+#atlas-nav button,#profile-links a {color:#dfe6f0;text-shadow:0 1px 5px #000,0 0 9px #000}
+body:not([data-studio]) :is(button,a,input,select):focus-visible {
+  outline:2px solid #edcb9b;outline-offset:3px;
+}
+@media(max-width:860px) {
+  body[data-background]:not([data-studio]) .page,
+  body[data-background]:not([data-studio]) .page:has(#library:not([hidden])) {
+    padding-top:clamp(76px,20svh,164px);
+  }
+  body[data-background]:not(.exploring):not([data-studio]) .page::before {
+    top:calc(clamp(76px,20svh,164px) - 74px);
+    mask-image:none;
+    background:linear-gradient(transparent,#070c15ed 76px,#070c15e6 calc(100% - 65px),transparent);
+  }
+  body:not([data-studio]) .signature h1 {font-size:34px}
+  #library .dx-held .dx-caption h3 {font-size:clamp(26px,7vw,34px)}
+  #library .dx-caption .dx-edition-facts {margin-inline:auto}
+  #library .dx-tools button,#atlas-nav button {min-width:40px;min-height:40px}
+  #library .dx-layout .dx-now {gap:8px}
+}
+@media(max-height:520px) and (orientation:landscape) {
+  body[data-background]:not([data-studio]) .page,
+  body[data-background]:not([data-studio]) .page:has(#library:not([hidden])) {padding-top:24px}
+  body[data-background]:not(.exploring):not([data-studio]) .page::before {top:-48px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .page,#library .dx-rail,#library .dx-spine {transition:none!important;scroll-behavior:auto!important}
+}

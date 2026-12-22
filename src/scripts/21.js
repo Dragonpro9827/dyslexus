@@ -1305,7 +1305,11 @@ document.addEventListener("DOMContentLoaded",()=>{
         : 0;
       this.lastFrame = now;
       this.elapsed += elapsed;
-      const rate=this.mode==='home'?(performance.now()<(this.interactiveUntil||0)?15:30):(this.drawCost||0)<8?60:30;
+      // Leave main-thread time for scrolling and dial back costly ambient frames.
+      const cost=this.drawCost||0;
+      const rate=this.mode==='home'
+        ? (now<(this.interactiveUntil||0)||cost>12?12:20)
+        : cost<8?60:cost<18?30:20;
       if(this.elapsed+.0015>=1/rate){
         const dt = this.elapsed;
         this.elapsed = 0;
@@ -1327,6 +1331,8 @@ document.addEventListener("DOMContentLoaded",()=>{
   fitSky();
   window.addEventListener("resize",fitSky);
   const battle = new Panorama(canvas);
+  battle.inspecting=!!document.querySelector(".dx-dialog[open]");
+  battle.syncAnimation();
  const prioritize=()=>{battle.interactiveUntil=performance.now()+240;};
  window.addEventListener('scroll',prioritize,{passive:true,capture:true});
  window.addEventListener('wheel',prioritize,{passive:true});

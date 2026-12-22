@@ -263,9 +263,10 @@ document.addEventListener("DOMContentLoaded",()=>{
   track.firstChild.style.width=100*rail.clientWidth/rail.scrollWidth+'%';
   track.firstChild.style.left=100*left/rail.scrollWidth+'%';
   rail.classList.toggle('more-left',left>2);rail.classList.toggle('more-right',left<end-2);
-  if(b)describe(b.author,b.group||b.title);
+  if(b)describe(b.title,b.author);
+  firstVisible=lo;
  }
- let frame,savePos,moving=false,settle;
+ let firstVisible=0,frame,savePos,moving=false,settle;
  function scrolling(){
   if(!moving){
    moving=true;
@@ -275,6 +276,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   settle=setTimeout(()=>{
    moving=false;
    rail.classList.remove('moving');
+   scheduleCovers();
    const hovered=rail.querySelector('.has-case:hover');
    if(hovered && !dialog.open){
     const b=books[Number(hovered.dataset.n)];
@@ -491,8 +493,6 @@ document.addEventListener("DOMContentLoaded",()=>{
  }
  let lastRawCatalog;
  function populate(raw){
-  const saved=anchor()||0,id=rail.querySelector(':focus')?.dataset.book;
-  const old=books.find(b=>b.id===id);
   if(dialog.open){pending=raw;return}
   const fingerprint=JSON.stringify(raw);
   if(lastRawCatalog===fingerprint)return;
@@ -501,6 +501,8 @@ document.addEventListener("DOMContentLoaded",()=>{
    lastRawCatalog=fingerprint;return;
   }
   lastRawCatalog=fingerprint;
+  const saved=anchor()||0,id=rail.querySelector(':focus')?.dataset.book;
+  const old=books.find(b=>b.id===id);
   const byID=new Map(next.map(b=>[b.id,b]));
   for(const b of all)if(JSON.stringify(b)!==JSON.stringify(byID.get(b.id))){
    const node=cache.get(b.id),nextBook=byID.get(b.id);
@@ -569,7 +571,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   if(!src)return Promise.resolve(null);
   if(imageCache.has(src))return imageCache.get(src);
   const task=new Promise(resolve=>{
-   const img=new Image();img.referrerPolicy='no-referrer';img.decoding='async';if(priority)img.fetchPriority='high';
+   const img=new Image();img.referrerPolicy='no-referrer';img.decoding='async';img.fetchPriority=priority?'high':'low';
    let done=false;const finish=value=>{if(done)return;done=true;clearTimeout(timer);img.onload=img.onerror=null;resolve(value)};
    const timer=setTimeout(()=>finish(null),4500);
    img.onload=()=>{if(img.naturalWidth<60||img.naturalHeight<90)return finish(null);if(img.decode)img.decode().catch(()=>{}).then(()=>finish(img));else finish(img)};
@@ -793,7 +795,10 @@ document.addEventListener("DOMContentLoaded",()=>{
    const address=new URL(location.href);
    address.searchParams.delete('entry');
    const method='replaceState';
-   address.searchParams.set('book',key(b));address.hash='library';
+   // A unique ISBN also resolves against the bundled shelf on a first visit.
+   const unique=/^97[89]\d{10}$/.test(b.isbn) && all.filter(row=>row.isbn===b.isbn).length===1 &&
+     fixture.filter(row=>row.isbn===b.isbn).length===1;
+   address.searchParams.set('book',unique?b.isbn:key(b));address.hash='library';
    history[method]({openedBook:method==='pushState'||!!history.state?.openedBook},'',address);
   }
   if(!studio){
@@ -925,14 +930,27 @@ document.addEventListener("DOMContentLoaded",()=>{
  const preview=!local&&!Array.isArray(saved);
  window.publicShelf=()=>all;window.refreshPublicShelf=refresh;
  populate(local?localBooks():preview?fixture:saved);
- const prewarm=()=>{if(document.visibilityState!=="hidden"&&!shelf.hidden&&!dialog.open&&!navigator.connection?.saveData)all.slice(0,4).forEach(book=>bestCover(book))};
- if("requestIdleCallback" in window)requestIdleCallback(prewarm,{timeout:3500});else setTimeout(prewarm,2400);
+ // Warm at most two covers where the reader stopped, including restored positions.
+ function scheduleCovers(){
+  const stamp=++warmGeneration;
+  if(navigator.connection?.saveData || /(^|-)2g$/.test(navigator.connection?.effectiveType))return;
+  const run=()=>{
+   if(stamp!==warmGeneration||document.hidden||shelf.hidden||listing||moving||dialog.open)return;
+   books.slice(firstVisible,firstVisible+2).forEach(book=>bestCover(book));
+  };
+  if(window.requestIdleCallback)requestIdleCallback(run,{timeout:1600});
+  else setTimeout(run,350);
+ }
+ let warmGeneration=0;
  restoreAt(read('pos',0));
- function linked(){
+ requestAnimationFrame(scheduleCovers);
+ window.addEventListener('dx:tab-selected',e=>{if(e.detail==='library')requestAnimationFrame(scheduleCovers)});
+ function linked(quiet=false){
   const target=new URL(location.href).searchParams.get('book');
   if(!target)return;
   const code=target.replace(/^local-/,'').replace(/[\s-]/g,'');
   const choices=all.filter(b=>b.id===target||b.isbn===code);
+  if(quiet&&choices.length!==1)return;
   if(!choices.length){$('message').textContent='This book is unavailable.';return}
   if(choices.length>1){filter.value=facet.value='';search.value=code;search.oninput();if(!listing)toggleList();return}
   if(!books.includes(choices[0]))$('clear').click();
@@ -943,7 +961,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   if(dialog.open&&!new URL(location.href).searchParams.has('book'))dialog.close();
   else linked();
  });
- if(local||Array.isArray(saved))queueMicrotask(linked);
+ queueMicrotask(()=>linked(!local));
  $('message').textContent=all.length?'':'Loading books…';
  if(!local){
   let checked=Date.now();

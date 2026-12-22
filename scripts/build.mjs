@@ -1,2 +1,57 @@
-import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} from 'node:url';
-const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');const read=p=>fs.readFileSync(path.join(root,p),'utf8');const result=read('src/index.template.html').replace(/@@DX_SOURCE:(src\/[\w/.-]+)@@/g,(_,p)=>read(p));fs.writeFileSync(path.join(root,'index.html'),result);console.log('Built index.html');
+import fs from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import {createHash} from 'node:crypto';
+
+process.chdir(fileURLToPath(new URL('../',import.meta.url)));
+const read = path => fs.readFileSync(path,'utf8');
+const hash = data => createHash('sha256').update(data).digest('hex').slice(0,16);
+const template = read('src/index.template.html');
+const source = /@@DX_SOURCE:(src\/[\w/.-]+)@@/g;
+const inline = template.replace(source,(_,path)=>read(path));
+if(process.argv.includes('--standalone')){
+  fs.writeFileSync('standalone.html',inline);
+  process.exit(0);
+}
+
+const dir='assets/build';
+fs.mkdirSync(dir,{recursive:true});
+const files=[];
+function emit(name,ext,data){
+  data=data.replace(/[ \t]+$/gm,'').trimEnd()+'\n';
+  const path=dir+'/'+name+'.'+hash(data)+'.'+ext;
+  fs.writeFileSync(path,data);
+  files.push(path);
+  return path;
+}
+const css=[...template.matchAll(source)].map(m=>m[1]).filter(p=>p.endsWith('.css'))
+  .map(read).join('\n').replaceAll('url(assets/', 'url(../');
+const style=emit('site','css',css);
+function bundle(name,ids){
+  return emit(name,'js',ids.map(id=>read('src/scripts/'+id+'.js')).join('\n;\n'));
+}
+const scripts=[bundle('shelf',[15,16,17,18,19,20]),bundle('sky',[21,24]),bundle('journal',[22,23,27])];
+const owner=bundle('owner',[26]);
+// Static Pages and local previews use relative URLs. The Worker serves the
+// same document from another origin. Limit its temporary base to head assets.
+const head=[
+  '<script>if(location.hostname.endsWith(".workers.dev")&&!document.querySelector("base")){const base=document.createElement("base");base.id="dx-assets";base.href="https://dragonpro9827.github.io/dyslexus/";document.head.append(base)}</script>',
+  '<link rel="stylesheet" href="'+style+'">',
+  ...scripts.map(path=>'<script defer src="'+path+'"></script>'),
+  '<script>document.getElementById("dx-assets")?.remove()</script>'
+].join('\n');
+const editor='<script>if(document.body.matches("[data-owner],[data-owner-preview]")){const script=document.createElement("script");script.src=(location.hostname.endsWith(".workers.dev")?"https://dragonpro9827.github.io/dyslexus/":"")+"'+owner+'";document.head.append(script)}</script>';
+const html=template.replace(/<style[^>]*>@@DX_SOURCE:src\/styles\/[\w.-]+@@<\/style>\s*/g,'')
+  .replace('</head>',head+'\n</head>')
+  .replace(/<script>@@DX_SOURCE:src\/scripts\/(?!01)[\w.-]+@@<\/script>\s*/g,'')
+  .replace(source,(_,path)=>read(path))
+  .replace('id="edit-trigger"','id="edit-trigger" hidden')
+  .replace('</body>',editor+'\n</body>');
+fs.writeFileSync('index.html',html);
+const worker=read('src/service-worker.js').replace('__VERSION__',hash(html))
+  .replace('__FILES__',JSON.stringify(files.filter(f=>f!==owner)));
+fs.writeFileSync('sw.js',worker);
+for(const file of fs.readdirSync(dir)){
+  if(/^(site|sky|shelf|journal|owner)\.[a-f0-9]{16}\.(js|css)$/.test(file)&&!files.includes(dir+'/'+file))
+    fs.unlinkSync(dir+'/'+file);
+}
+console.log('Built',Buffer.byteLength(html),'bytes of HTML and',files.length,'versioned assets.');

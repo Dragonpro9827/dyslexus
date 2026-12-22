@@ -105,5 +105,5 @@
   for(const [section,name] of Object.entries(sectionNames)){const panel=document.getElementById(section),list=panel?.querySelector('.entry-list');if(!list)continue;const tools=node('div',null,'owner-tools');tools.append(button(section==='projects'?'Add entry':'Add note',()=>editEntry({section})));list.before(tools)}
   const shelf=document.getElementById('library');if(shelf){const tools=node('div',null,'owner-tools');tools.append(button('Add book',addBook));if(!preview)tools.append(link('Bulk import / library tools','/admin/atlas'));shelf.prepend(tools)}
  }
- window.ownerEditor={bookButton,editEntry};document.addEventListener('DOMContentLoaded',init,{once:true});
+ window.ownerEditor={bookButton,editEntry};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
