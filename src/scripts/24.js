@@ -51,13 +51,24 @@ document.addEventListener("DOMContentLoaded",()=>{
   byID('untrack').onclick=()=>{api.track(null);selected=null;refresh();next.focus()};
   byID('dock').onclick=()=>{const ship=api.status().ship;if(ship)api.focus(ship.dest)};
   byID('sky-pause').onclick=()=>{api.pause(!api.status().paused);refresh()};
-  byID('mono').onclick=()=>byID('mono').setAttribute('aria-pressed',String(document.body.classList.toggle('mono-sky')));
+  function palette(mono){
+    document.body.classList.toggle('mono-sky',mono);
+    byID('mono').setAttribute('aria-pressed',String(mono));
+  }
+  let mono=true;
+  try{mono=localStorage.getItem('dx:sky:colour')!=='on'}catch{}
+  palette(mono);
+  byID('mono').onclick=()=>{
+    palette(mono=!mono);
+    try{localStorage.setItem('dx:sky:colour',mono?'off':'on')}catch{}
+  };
   const zoomBy=factor=>{api.zoom(api.zoomValue()*factor);refresh()};
   byID('closer').onclick=()=>zoomBy(1.6);
   byID('farther').onclick=()=>zoomBy(1/1.6);
   byID('recenter').onclick=()=>api.focus(api.state().id);
   function wallpaper(on){
     document.body.classList.toggle('wallpaper',on);
+    if(!active)api.resize();
     if(!on)refresh();
   }
   byID('clear-sky').onclick=()=>wallpaper(true);
@@ -100,6 +111,10 @@ document.addEventListener("DOMContentLoaded",()=>{
       return;
     }
     if(event.key.toLowerCase()==='w'){event.preventDefault();wallpaper(true);return}
+    if(active&&!api.state().id){
+      if(['+','=','-'].includes(event.key)){event.preventDefault();zoomBy(event.key==='-'?1/1.5:1.5);return}
+      if(event.key==='0'){event.preventDefault();api.overview();return}
+    }
     if(active&&api.state().id){
       const dir={ArrowLeft:[-32,0],ArrowRight:[32,0],ArrowUp:[0,-32],ArrowDown:[0,32]}[event.key];
       if(dir){event.preventDefault();api.turn(...dir);return}

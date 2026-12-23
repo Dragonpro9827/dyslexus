@@ -3,6 +3,7 @@ const $=id=>document.getElementById(id),canvas=$('scope'),c=canvas.getContext('2
 const ratio=Math.min(2,window.devicePixelRatio||1);
 canvas.width=960*ratio;canvas.height=510*ratio;c.scale(ratio,ratio);
 const levels=Radio.levels,key='signal-lost:completed:v1';
+let racing=false,start=0,best=0;
 let index,level,decoded='',done=false,packet,rx,audio,source,gain,hints=0,finished=0;
 try{finished=Number(localStorage.getItem(key))&31}catch{}
 const x=f=>32+f*1.75;
@@ -87,26 +88,50 @@ function readout(){
   $('hint').textContent=done?(finished===31?'Visit Survey':'Next signal'):'Hint';
 }
 function tick(){
-  if(document.hidden||done)return;
+  if(document.hidden||done||!rx.locked)return;
   if(rx.locked){
     decoded+=rx.character;
     if(decoded.length===level.message.length){
       if(decoded===level.message){
         done=true;finished|=1<<index;
+        if(racing){
+          const elapsed=(performance.now()-start)/1000;
+          if(!hints&&(!best||elapsed<best)){
+            best=elapsed;
+            try{localStorage.setItem('dx:radio:'+index,String(best))}catch{}
+          }
+          $('time').textContent=elapsed.toFixed(1)+' s'+(hints?' · practice':elapsed===best?' · best':'');
+        }
         try{localStorage.setItem(key,finished)}catch{}
         mute();
       }else decoded='';
     }
     readout();
   }
+  if(done){updateSettings();return}
+  if(racing){
+    const next=Radio.hop(levels[index],decoded.length);
+    if(next.part!==level.part){
+      $('guide').textContent='Carrier moved. Find the new peak and match its phase.';
+      hints=hints?1:0;stop();
+    }
+    level=next;
+  }
   packet=Radio.transmit(level,decoded.length);
   updateSettings();
+  if(!rx.locked)listen();
 }
 function choose(n){
   mute();index=(n+5)%5;level=levels[index];$('channel').value=index;
   hints=0;decoded='';done=false;
+  start=performance.now();best=0;
+  if(racing){
+    level=Radio.hop(level,0);
+    try{best=Number(localStorage.getItem('dx:radio:'+index))||0}catch{}
+  }
+  $('time').textContent=racing?'0.0 s':'Story mode';
   $('frequency').value=96;$('phase').value=0;$('width').value=index?126:64;
-  $('filter').hidden=index===0;$('phaseBox').hidden=index<2;
+  $('filter').hidden=!racing&&index===0;$('phaseBox').hidden=!racing&&index<2;
   $('guide').textContent=[
     'Tap the tallest peak, then use + or − to tune by one hertz.',
     'Find the carrier with seven small neighbours. Keep them inside the shaded band.',
@@ -114,6 +139,7 @@ function choose(n){
     'Two nearby transmitters crowd the channel. Reject both without cutting the message.',
     'The crew has one last narrow channel. Recover every message to open their location.'
   ][index];
+  if(racing)$('guide').textContent='Follow two frequency jumps. Retune the phase after each one.'+(best?' Best '+best.toFixed(1)+' s.':'');
   packet=Radio.transmit(level,0);updateSettings();readout();
 }
 for(const id of ['frequency','phase','width'])$(id).oninput=()=>{updateSettings();listen()};
@@ -121,13 +147,19 @@ levels.forEach((v,i)=>$('channel').add(new Option('0'+(i+1)+'   '+v.name,i)));
 $('channel').onchange=()=>choose(+$('channel').value);
 $('prev').onclick=()=>choose(index-1);$('next').onclick=()=>choose(index+1);
 $('retry').onclick=()=>choose(index);
+$('trial').onclick=()=>{
+  racing=!racing;
+  $('trial').setAttribute('aria-pressed',String(racing));
+  $('trial').textContent=racing?'Back to story':'Time trial';
+  choose(index);
+};
 $('hint').onclick=()=>{
   if(done){
     if(finished===31){location.href=$('end').href;return}
     let n=index+1;while(finished&(1<<(n%5)))n++;choose(n);return;
   }
   const clues=['Tune to '+level.f+' Hz.','Keep a bandwidth of 34 Hz.','Match the phase at '+level.phase+'°.'];
-  $('guide').textContent=clues.slice(0,Math.min(++hints,index===0?1:index===1?2:3)).join(' ');
+  $('guide').textContent=clues.slice(0,Math.min(++hints,racing?3:index===0?1:index===1?2:3)).join(' ');
 };
 function tune(f){
   $('frequency').value=Math.round(f);updateSettings();listen();
@@ -148,4 +180,7 @@ window.addEventListener('pagehide',mute);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)mute()});
 choose(Math.max(0,levels.findIndex((_,i)=>!(finished&(1<<i)))));
 window.addEventListener('resize',updateSettings);
-setInterval(tick,105);
+setInterval(()=>{
+  if(racing&&!done&&!document.hidden)$('time').textContent=((performance.now()-start)/1000).toFixed(1)+' s';
+  tick();
+},105);

@@ -905,7 +905,7 @@ document.addEventListener("DOMContentLoaded",()=>{
       }
     });
   }
-  if (studio || location.hash && location.hash !== "#library") start();
+  if (studio || location.hash === "#projects") start();
   else {
     let pending = true;
     const load = () => {
@@ -915,14 +915,13 @@ document.addEventListener("DOMContentLoaded",()=>{
       }
     };
     for (const tab of document.querySelectorAll(".tabs button"))
-      if (tab.id !== "tab-library") {
+      if (tab.id === "tab-projects") {
         tab.addEventListener("pointerenter", load);
         tab.addEventListener("click", load);
       }
-    window.addEventListener('dx:tab-selected',e=>{if(e.detail!=='library')load();});
+    window.addEventListener('dx:tab-selected',e=>{if(e.detail==='projects')load();});
  document.getElementById('university')?.addEventListener('pointerenter',load);
- if('requestIdleCallback' in window)requestIdleCallback(load,{timeout:3500});
- else setTimeout(load,1800);
+
   }
 })();
 

@@ -22,6 +22,8 @@ canvas{cursor:crosshair}
 <div id="message"></div><a id="end" href="../index.html?sky=survey#arcade" hidden>Open the coordinates on the galaxy map →</a></figcaption>
 </figure><aside>
 <nav><button id="prev" aria-label="Previous transmission">←</button><select id="channel" aria-label="Transmission"></select><button id="next" aria-label="Next transmission">→</button></nav>
+<div class="row trial"><button id="trial" aria-pressed="false">Time trial</button>
+<output id="time"></output></div>
 <label for="frequency" class="reading">Frequency <output id="hz"></output></label>
 <div id="tuning"><button id="down" aria-label="One hertz lower">−</button><input id="frequency" type="range" min="32" max="480"><button id="up" aria-label="One hertz higher">+</button></div>
 <div id="filter"><label for="width" class="reading">Bandwidth <output id="bw"></output></label>
@@ -36,5 +38,6 @@ canvas{cursor:crosshair}
 <details><summary>Receiver manual</summary>
 <p>Find the tall peak with seven smaller peaks just to its right. Tap the peak or move the frequency dial. The + and − buttons adjust it by one hertz. The shaded band shows what the receiver lets through.</p>
 <p>Keep the seven smaller peaks inside the filter and any stronger transmitters outside. Match the reference phase to recover the letters. Once locked, keep the controls steady. Your completed transmissions are saved on this device.</p>
+<p>Time trial changes frequency and phase twice during each message. Retune as soon as the carrier moves. Each channel has its own best time. Using a hint makes the attempt unranked.</p>
 <p>Each packet uses a simulated second of 1,024 samples. A fast Fourier transform splits the incoming wave into frequency bins. Seven tones carry the bits of a letter in their phase. The lower trace reconstructs the filtered wave. Listen plays a quiet sample of that output.</p>
 </details></main><script src="receiver.js"></script><script src="signal.js"></script></body></html>

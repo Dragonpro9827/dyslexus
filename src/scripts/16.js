@@ -18,7 +18,21 @@ document.addEventListener("DOMContentLoaded",()=>{
   }
   const search = document.querySelector(".dx-search input");
   const button = document.querySelector(".find-toggle");
+  const fixed=!document.body.hasAttribute('data-studio');
+  if(fixed){
+    search.parentElement.hidden=false;
+    button.hidden=true;
+    search.placeholder='Search books';
+    const key=document.createElement('kbd');
+    key.textContent='/';key.setAttribute('aria-hidden','true');
+    search.parentElement.append(key);
+  }
   function find(open) {
+    if(fixed){
+      if(open) search.focus({preventScroll:true});
+      else if(!search.value) search.blur();
+      return;
+    }
     button.setAttribute("aria-expanded",String(open));
     search.parentElement.hidden = !open;
     if (open) search.focus({preventScroll:true});

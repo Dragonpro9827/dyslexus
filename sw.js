@@ -1,6 +1,6 @@
 const BASE='/dyslexus/';
-const CACHE='dyslexus-public-7fbeb1e05425abee';
-const files=["assets/build/site.e8f23801d0aa6bc4.css","assets/build/shelf.e97cbd48842f6d83.js","assets/build/sky.48b5964e7504d3f1.js","assets/build/journal.4f69911e73637c23.js"];
+const CACHE='dyslexus-public-4e07ae970f806783';
+const files=["assets/build/site.23b1e01adb27ba3b.css","assets/build/shelf.87f0bda2e5341f78.js","assets/build/sky.58571e915692333b.js","assets/build/journal.9963e6a58c9e7d9a.js"];
 const shell=[BASE,...files.map(p=>BASE+p)];
 self.addEventListener('install',event=>{
   // A new shell takes over only when its files have been cached together.

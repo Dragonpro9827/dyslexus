@@ -14,6 +14,17 @@ for(const [i,[angle,power]] of courses.entries()){
   assert.equal(s.result,'Contact');
   assert.deepEqual(s,prediction.end);
 }
+// Capsules must be on completable routes even with no in-flight burns.
+for(const [i,[angle,power]] of courses.entries()){
+  const m=F.rescueCourse(i);
+  assert(m.pod);
+  const {end}=F.trace(m,angle,power);
+  assert.equal(end.result,'Contact');
+  assert(end.rescued);
+}
+const left=F.launch(0,170),right=F.launch(0,170);
+F.step(left,F.mission(0),-2);F.step(right,F.mission(0),2);
+assert(left.vy<0&&right.vy>0&&left.fuel===right.fuel);
 const burn=F.launch(0,245);
 for(let n=0;n<120;n++)F.step(burn,F.mission(0),1);
 assert.equal(burn.fuel,0);
@@ -45,8 +56,44 @@ for(const level of R.levels){
   }
   assert.equal(decoded,level.message);
 }
+for(const level of R.levels){
+  let decoded='';
+  for(let i=0;i<level.message.length;i++){
+    const b=R.hop(level,i);
+    assert(b.f>=32&&b.f<=480&&Math.abs(b.phase)<=180&&b.phase%5===0);
+    const rx=R.receive(R.transmit(b,i,random),b.f,34,b.phase);
+    assert(rx.locked);
+    decoded+=rx.character;
+  }
+  assert.equal(decoded,level.message);
+}
+const B=require('../arcade/belt.js');
+const collision=(offset=0,ore=false)=>{
+  const s=B.create(random);s.next=300;
+  s.rocks.push({x:B.X,y:270+offset,r:32,turn:0,a:0,ore});
+  return s;
+};
+const hit=collision();B.step(hit);assert(hit.dead);
+const near=collision(51);B.step(near);assert.equal(near.combo,2);
+B.step(near);assert.equal(near.combo,2);
+const safe=collision();assert(B.dash(safe));B.step(safe);
+assert(!safe.dead&&safe.points>=40&&!B.dash(safe));
+const ore=collision(0,true);ore.cool=1;B.step(ore);
+assert(ore.points>=75&&B.dash(ore));
+const run=B.create(random);
+for(let i=0;i<18000;i++){
+  const next=run.rocks.find(b=>b.x>=B.X-55);
+  const row=next&&run.rocks.filter(b=>b.x===next.x&&!b.ore);
+  if(row?.length){
+    const upper=row[0];
+    run.aim=upper.y+upper.r+Math.max(52,100-upper.waveNumber*1.35);
+  }
+  B.step(run);
+  assert(!run.dead,'Blocked gate at '+run.t);
+}
+assert(run.wave>100);
 const home=readFileSync('index.html','utf8');
-for(const name of ['orbital','signal-lost']){
+for(const name of ['orbital','signal-lost','dust']){
   assert(home.includes('href="arcade/'+name+'.html"'));
   const html=readFileSync('arcade/'+name+'.html','utf8');
   for(const [,path] of html.matchAll(/(?:href|src)="([^"?#]+)/g)){
@@ -58,4 +105,4 @@ for(const name of ['orbital','signal-lost']){
     assert(!home.includes(path));
   }
 }
-console.log('PASS: five reachable courses, flight prediction, fuel limit, seeded days, FFT round-trip, five messages, interference and Arcade links.');
+console.log('PASS: five reachable courses, flight prediction, fuel limit, seeded days, FFT round-trip, ten messages, interference, rescues, Dust Run routes, score and collisions, Arcade links.');

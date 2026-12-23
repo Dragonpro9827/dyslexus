@@ -4,7 +4,8 @@ const clamp=(v,l,h)=>Math.max(l,Math.min(h,v)),tau=Math.PI*2;
 const params=new URLSearchParams(location.search);
 const currentDay=new Date().toISOString().slice(0,10);
 const day=/^\d{4}-\d{2}-\d{2}$/.test(params.get('day'))?params.get('day'):currentDay;
-const courses=[...Flight.levels.map((_,i)=>Flight.mission(i)),Flight.daily(day)];
+const courses=[...Flight.levels.map((_,i)=>Flight.rescueCourse(i)),Flight.daily(day)];
+let savedPod=false;
 let mission,ship,forecast,mode,background,record,angle,power,run,burn=0,tick,accumulator,last,raf,ghost=false;
 const key=()=> 'orbital:v1:'+(mission.day||mission.name);
 const colors=['#8ebad7','#eab087','#a3c6b5','#ce9c7d','#9da7cb','#d2ad89'];
@@ -66,6 +67,21 @@ function prepare(){
 }
 function draw(){
   ctx.drawImage(background,0,0,960,540);
+  if(mission.pod&&!ship.rescued){
+    const [x,y]=mission.pod;
+    ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI/4);
+    ctx.strokeStyle='#97f9cc';ctx.lineWidth=2;ctx.strokeRect(-10,-10,20,20);
+    ctx.fillStyle='#97f9cc';ctx.fillRect(-5,-5,10,10);ctx.restore();
+    circle(ctx,x,y,19,'#9bffcb55');
+  }
+  if(mode==='fly'||mode==='paused'){
+    const future={...ship};
+    ctx.fillStyle='#c3f1e7a0';
+    for(let i=0;i<420&&!future.result;i++){
+      Flight.step(future,mission);
+      if(i%9===0)ctx.fillRect(future.x-1,future.y-1,2.4,2.4);
+    }
+  }
   const trail=mode==='aim'?forecast.points:run.path;
   ctx.fillStyle=mode==='aim'?'#9fe6d9':'#8fc9de';
   let prev=null;
@@ -77,8 +93,15 @@ function draw(){
   ctx.save();ctx.translate(s.x,s.y);ctx.rotate(Math.atan2(s.vy,s.vx));
   ctx.beginPath();ctx.moveTo(13,0);ctx.lineTo(-9,-7);ctx.lineTo(-5,0);ctx.lineTo(-9,7);ctx.closePath();
   ctx.fillStyle='#f6faf8';ctx.fill();
-  if(burn&&mode==='fly'){ctx.fillStyle='#ffb765';ctx.fillRect(-21,-2,14,4)}
+  ctx.fillStyle='#35576a';ctx.fillRect(-3,-1.7,7,3.4);
+  if(burn&&mode==='fly'){
+    ctx.rotate(burn===-1?Math.PI:Math.abs(burn)===2?Math.sign(burn)*Math.PI/2:0);
+    ctx.fillStyle='#ffb765';ctx.fillRect(-21,-2,14,4)
+  }
   ctx.restore();
+  const note=!mission.pod?'Daily flight · '+day:
+    ship.rescued?(ship.result==='Contact'?'Crew delivered':'Crew aboard'):(savedPod?'Rescue complete':'Optional rescue · Collect the green capsule');
+  if($('rescue').textContent!==note)$('rescue').textContent=note;
   $('velocity').textContent=Math.round(Math.hypot(s.vx,s.vy))+' u/s';
   $('reserve').textContent=s.fuel.toFixed(1);
   $('clock').textContent=s.t.toFixed(2)+' s';
@@ -88,7 +111,7 @@ function controls(){
   $('angle').disabled=$('power').disabled=mode!=='aim';
   $('burn').hidden=mode!=='fly'||ghost;
   $('launch').textContent={aim:'Launch',fly:'Pause',paused:'Resume',done:ship.result==='Contact'?'Next flight':'Retry'}[mode];
-  $('help').textContent=mode==='done'?(ship.result==='Contact'?'Try a slower launch to beat your best, or move to the next flight.':'Reset to adjust your path. Try a slower launch for a tighter curve.'):ghost?'Replaying your best flight. Reset to take control.':mode==='aim'?'Drag on the chart to aim. Dots show your path without engine burns.':'Hold ↑ to accelerate or ↓ to brake. Corrections cost fuel.';
+  $('help').textContent=mode==='done'?(ship.result==='Contact'?'Try a slower launch to beat your best, or move to the next flight.':'Reset to adjust your path. Try a slower launch for a tighter curve.'):ghost?'Replaying your best flight. Reset to take control.':mode==='aim'?'Drag on the chart to aim. Dots show your path without engine burns.':'Steer with ← →. Use ↑ for thrust and ↓ to brake.';
   $('replay').hidden=!record||mode==='fly'||mode==='paused';
   $('best').textContent=record?record.score.toFixed(1):'—';
 }
@@ -106,7 +129,8 @@ function reset(){
 }
 function select(i){
   i=(i+courses.length)%courses.length;
-  mission=courses[i];$('level').value=i;record=null;
+  mission=courses[i];$('level').value=i;record=null;savedPod=false;
+  try{savedPod=localStorage.getItem(key()+':rescue')==='1'}catch{}
   try{
     const v=JSON.parse(localStorage.getItem(key()));
     if(v&&Number.isFinite(v.score)&&Number.isFinite(v.angle)&&Number.isFinite(v.power)&&Array.isArray(v.burns))record=v;
@@ -118,6 +142,10 @@ function finish(){
   mode='done';burn=0;
   const won=ship.result==='Contact';
   let note=won?'Contact in '+ship.t.toFixed(2)+' s. '+ship.fuel.toFixed(1)+' fuel left.':ship.result+'. Adjust and try again.';
+  if(won&&ship.rescued&&!ghost){
+    savedPod=true;note+=' Crew delivered.';
+    try{localStorage.setItem(key()+':rescue','1')}catch{}
+  }
   if(won&&!ghost&&(!record||ship.fuel>record.score)){
     record={score:ship.fuel,angle,power,burns:run.burns};
     try{localStorage.setItem(key(),JSON.stringify(record));note+=' Personal best.'}catch{}
@@ -168,17 +196,18 @@ function point(e){
 }
 canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);point(e)};
 canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId))point(e)};
-for(const [id,value] of [['fast',1],['slow',-1]]){
+for(const [id,value] of [['fast',1],['slow',-1],['port',-2],['starboard',2]]){
   $(id).onpointerdown=e=>{e.preventDefault();$(id).setPointerCapture(e.pointerId);burn=value};
   $(id).onlostpointercapture=$(id).onpointercancel=$(id).onpointerup=()=>burn=0;
 }
+const jets={ArrowUp:1,ArrowDown:-1,ArrowLeft:-2,ArrowRight:2};
 document.addEventListener('keydown',e=>{
   if(e.metaKey||e.altKey||e.ctrlKey)return;
   if(e.code==='KeyR'){reset();return}
   if(e.code==='Space'&&!e.target.closest('button,select')){e.preventDefault();if(!e.repeat)launch()}
-  if(mode==='fly'&&!ghost&&['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();burn=e.key==='ArrowUp'?1:-1}
+  if(mode==='fly'&&!ghost&&jets[e.key]&&!e.target.closest('select')){e.preventDefault();burn=jets[e.key]}
 });
-document.addEventListener('keyup',e=>{if(['ArrowUp','ArrowDown'].includes(e.key))burn=0});
+document.addEventListener('keyup',e=>{if(jets[e.key]===burn)burn=0});
 window.addEventListener('blur',()=>{burn=0;if(mode==='fly')launch()});
 window.addEventListener('resize',()=>{prepare();draw()});
 const initial=Number(params.get('flight'));

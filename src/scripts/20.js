@@ -264,6 +264,12 @@ document.addEventListener("DOMContentLoaded",()=>{
   track.firstChild.style.left=100*left/rail.scrollWidth+'%';
   rail.classList.toggle('more-left',left>2);rail.classList.toggle('more-right',left<end-2);
   if(b)describe(b.title,b.author);
+  if(!studio){
+   let last=lo;
+   while(last+1<books.length&&cache.get(books[last+1].id).getBoundingClientRect().left<rect.right-5)last++;
+   const range=(lo===last?String(lo+1):(lo+1)+'–'+(last+1))+' / '+books.length;
+   if(range!==$('range').textContent)$('range').textContent=range;
+  }
   firstVisible=lo;
  }
  let firstVisible=0,frame,savePos,moving=false,settle;
@@ -337,9 +343,11 @@ document.addEventListener("DOMContentLoaded",()=>{
  function buildList(){
   const nodes=[];let author,section;
   books.forEach((b,i)=>{
-   if(author!==b.author){author=b.author;nodes.push(el('h3','',author||'Other books'))}
+   if((studio||!sort.value)&&author!==b.author){author=b.author;nodes.push(el('h3','',author||'Other books'))}
    const row=el('button');row.dataset.n=i;row.style.setProperty('--tone',b.tone);
-   row.append(el('i'),el('span','',b.title),el('small','',b.group&&b.order?b.group+' '+b.order:[b.publisher,b.year].filter(Boolean).join(', ')));
+   const detail=!studio&&sort.value?[b.author,b.year].filter(Boolean).join(', '):
+     b.group&&b.order?b.group+' '+b.order:[b.publisher,b.year].filter(Boolean).join(', ');
+   row.append(el('i'),el('span','',b.title),el('small','',detail));
    row.dataset.book=b.id;if(studio&&b.reading)row.append(el("small","",b.reading.status));row.onclick=()=>open(i,row);nodes.push(row);
    if(studio)window.dispatchEvent(new CustomEvent('book-list-row',{detail:{b,nodes}}));
   });index.replaceChildren(...nodes);
@@ -348,7 +356,7 @@ document.addEventListener("DOMContentLoaded",()=>{
  const panel=$('options'),trigger=$('filter'),reportPanel=$('report');
  const sortChoices=[
   ['', 'Author & series'],['title','Title'],['year','Edition year'],['pages','Pages'],
-  ['rating','Rating']
+  ['tone','Spine colour'],['heightMm','Height'],['position','Shelf order']
  ];
  const reverseDefault=key=>['year','pages','heightMm','rating'].includes(key);
  const controls=new Map(),matchesLabel=el('span','match-count');
@@ -364,6 +372,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   }
   matchesLabel.textContent=books.length+(books.length===1?' book':' books');
   $('surprise').disabled=!books.length;
+  trigger.dataset.label=sortChoices.find(([k])=>k===sort.value)?.[1]||'Sort';
  }
  function fitMenu(){
   if(studio || panel.hidden)return;
@@ -410,7 +419,11 @@ document.addEventListener("DOMContentLoaded",()=>{
   $('clear').textContent='Reset';
   links.append($('clear'));
   const legacy=el('div','legacy-controls');legacy.hidden=true;
-  legacy.append(filter,facet,$('stats'),$('surprise'),reportPanel);
+  legacy.append(filter,facet,$('stats'),reportPanel);
+  const random=$('surprise');
+  random.textContent='Random book';
+  random.title='Open a random book';
+  $('tools').insertBefore(random,trigger);
   panel.replaceChildren(title,choices,sort,links,legacy);
   trigger.onclick=()=>{
    if(!panel.hidden)return hideTools();
@@ -436,7 +449,10 @@ document.addEventListener("DOMContentLoaded",()=>{
   document.addEventListener('focusin',dismiss);
   window.addEventListener('resize',fitMenu);
  }
- if(!studio)buildTools();
+ if(!studio){
+  buildTools();
+  $('prev').before(el('span','range'));
+ }
 
  // The bundled shelf supplies dimensions from its photos when a physical
  // measurement is unavailable. Sort missing data last in either direction.
@@ -530,9 +546,11 @@ document.addEventListener("DOMContentLoaded",()=>{
   const btn=$('index');btn.setAttribute('aria-pressed',String(listing));
   btn.title=listing?'Show spines':'Book list';btn.setAttribute('aria-label',btn.title);
   btn.innerHTML=listing?icons.books:icons.list;
+  btn.dataset.label=listing?'Shelf':'List';
   draw(startPos);
   if(!listing&&focusId){const pos=books.findIndex(b=>b.id===focusId);if(pos!==-1)reveal(pos,false,true)}
  }
+ $('index').dataset.label='List';
  $('index').onclick=toggleList;
  let filtered=false,prior;
  search.oninput=filter.onchange=facet.onchange=sort.onchange=()=>{
@@ -641,7 +659,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   dialog.classList.add('returning');
   // Reverse even a half-finished pickup without jumping to the final pose.
   h.trip.playbackRate = -1.32;
-  if(h.manipulated){h.turn?.cancel();h.turn=h.volume.animate([{transform:h.volume.style.transform||'rotateX(-13deg) rotateY(33deg)'},{transform:'rotateX(0deg) rotateY(90deg)'}],{duration:Math.max(120,(h.trip.currentTime||665)/1.32),easing:'ease-in',fill:'both'});h.trip.play();}else{h.turn.playbackRate=-1.32;h.trip.play();h.turn.play();}
+  if(h.manipulated){h.turn?.cancel();h.turn=h.volume.animate([{transform:h.volume.style.transform||'rotateX(-13deg) rotateY(33deg)'},{transform:'rotateX(0deg) rotateY(90deg)'}],{duration:Math.max(120,(h.trip.currentTime||455)/1.32),easing:'ease-in',fill:'both'});h.trip.play();}else{h.turn.playbackRate=-1.32;h.trip.play();h.turn.play();}
   h.trip.finished.then(() => {
    if (h === held && dialog.open) dialog.close();
   }, () => {});
@@ -705,10 +723,27 @@ document.addEventListener("DOMContentLoaded",()=>{
   if(b.author)caption.append(el('p','byline',b.author));
   const when=Number(b.printingYear||b.year),age=new Date().getFullYear()-when;
   if(Number.isInteger(when)&&when>0&&age>=0){
-   caption.append(el('p','edition-note',(b.printingYear?'':'Edition: ')+(age===0?'less than a year old':age+(age===1?' year old':' years old'))));
+   caption.append(el('p','edition-note',(b.printingYear?'Printed ':'Published ')+(age===0?'this year':age+(age===1?' year ago':' years ago'))));
   }
   const facts=el('div','edition-facts');
-  for(const [name,value] of [['Edition',b.year],['Publisher',b.publisher],['Format',b.binding],['Pages',b.pages],['Rating',b.rating?b.rating+' / 5':null]])if(value){const cell=el('div');cell.append(el('span','edition-label',name));if(name==='ISBN'){const copy=el('button','edition-value dx-isbn-copy',String(value));copy.type='button';copy.title='Copy ISBN';copy.onclick=()=>navigator.clipboard?.writeText(String(value)).catch(()=>{});cell.append(copy);cell.classList.add('dx-isbn-fact');}else cell.append(el('span','edition-value',String(value)));facts.append(cell);}
+  for(const [name,value] of [['Edition',b.year],['Publisher',b.publisher],
+    ['Format',b.binding],['Pages',b.pages],['Rating',b.rating?b.rating+' / 5':null],['ISBN',b.isbn]]){
+    if(!value)continue;
+    const cell=el('div');cell.append(el('span','edition-label',name));
+    if(name==='ISBN'){
+      const copy=el('button','edition-value dx-isbn-copy',String(value));
+      copy.type='button';copy.title='Copy ISBN';copy.setAttribute('aria-label','Copy ISBN '+value);
+      copy.onclick=async()=>{
+        try{
+          await navigator.clipboard.writeText(String(value));
+          copy.textContent='Copied';
+          setTimeout(()=>copy.textContent=String(value),1250);
+        }catch{prompt('ISBN',String(value))}
+      };
+      cell.append(copy);cell.classList.add('dx-isbn-fact');
+    }else cell.append(el('span','edition-value',String(value)));
+    facts.append(cell);
+  }
   if(facts.childElementCount)caption.append(facts);
 
   const holder=el('div','holder'),travel=el('div','travel'),lens=el('div','lens');
@@ -737,7 +772,11 @@ document.addEventListener("DOMContentLoaded",()=>{
   lens.append(volume);travel.append(lens);holder.append(travel);
   details.replaceChildren(holder,caption);
   dialog.classList.add('dx-held');
-  pager.hidden=true;
+  pager.hidden=books.length<2;
+  caption.append(pager);
+  $('position').textContent=(current+1)+' / '+books.length;
+  $('prev-book').querySelector('span').textContent='Previous';
+  $('next-book').querySelector('span').textContent='Next';
   // Measure before showing the dialog: making the shelf inert drops :hover.
   const source=skin?.getBoundingClientRect();
   const bounds=rail.getBoundingClientRect();
@@ -766,7 +805,7 @@ document.addEventListener("DOMContentLoaded",()=>{
    const correct=1-ratio/(2*4.347826);
    const sx=source.width/(end.height*thickness)*correct;
    const sy=source.height/end.height*correct;
-   const timing={duration:665,easing:'cubic-bezier(.36,.08,.19,1)',fill:'both'};
+   const timing={duration:455,easing:'cubic-bezier(.36,.08,.19,1)',fill:'both'};
    held.trip=travel.animate([
     {transform:'translate('+x+'px,'+y+'px) scale('+sx+','+sy+')'},
     {transform:'translate(0px,0px) scale(1,1)'}
@@ -779,7 +818,7 @@ document.addEventListener("DOMContentLoaded",()=>{
    travel.animate([{opacity:.1,transform:'translateY(12px) scale(.97)'},{opacity:1,transform:'none'}],{duration:285,easing});
   }
   caption.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],
-   {duration:360,delay:first?220:0,fill:'backwards',easing});
+   {duration:240,delay:first?90:0,fill:'backwards',easing});
  }
  function open(n,origin){
   if(held?.closing)return;
@@ -804,6 +843,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   if(!studio){
    focusId=b.id;
    present(b,first);
+   if(wasPaging&&!pager.hidden)active.focus({preventScroll:true});
    bestCover(b,true).then(()=>{if(dialog.open&&books[current]===b){[prev,next].forEach(book=>bestCover(book));}});
    return;
   }

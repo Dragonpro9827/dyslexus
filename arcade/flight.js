@@ -24,13 +24,17 @@ const Flight=(()=>{
   }
   function step(s,m,burn=0){
     if(s.result)return;
-    const d=Math.min(s.fuel,Math.abs(burn)*dt*52)*Math.sign(burn);
+    // ±1 thrust/brake, ±2 lateral jets. Keep old saved burn logs playable.
+    const d=Math.min(s.fuel,burn?dt*52:0)*Math.sign(burn);
     s.fuel-=Math.abs(d);
     const speed=Math.hypot(s.vx,s.vy)||1;
-    s.vx+=d*s.vx/speed;s.vy+=d*s.vy/speed;
+    const {vx,vy}=s;
+    s.vx+=d*(Math.abs(burn)===2?-vy:vx)/speed;
+    s.vy+=d*(Math.abs(burn)===2?vx:vy)/speed;
     kick(s,m.bodies,dt/2);
     s.x+=s.vx*dt;s.y+=s.vy*dt;s.t+=dt;
     kick(s,m.bodies,dt/2);
+    if(m.pod&&Math.hypot(s.x-m.pod[0],s.y-m.pod[1])<=15)s.rescued=true;
     if(m.bodies.some(([x,y,r])=>Math.hypot(s.x-x,s.y-y)<=r+3))s.result='Impact';
     else if(Math.hypot(s.x-m.target[0],s.y-m.target[1])<=m.r)s.result='Contact';
     else if(s.x<0||s.x>960||s.y<0||s.y>540)s.result='Off course';
@@ -58,6 +62,15 @@ const Flight=(()=>{
     }
     return {...mission(0,day),name:'Daily flight'};
   }
-  return {dt,mission,levels,daily,launch,trace,step};
+  // Each capsule sits on a tested intercept with clearance from the surface.
+  function rescueCourse(i){
+    const solutions=[[9,200],[-12,100],[3,100],[-2,135],[2,165]];
+    const m=mission(i);
+    const path=trace(m,...solutions[i]).points.filter(([x,y])=>x>280&&x<690&&y>35&&y<505&&
+      m.bodies.every(([u,v,r])=>Math.hypot(x-u,y-v)>r+23));
+    m.pod=path[Math.floor(path.length*.56)];
+    return m;
+  }
+  return {dt,mission,rescueCourse,levels,daily,launch,trace,step};
 })();
 if(typeof module!=='undefined')module.exports=Flight;

@@ -18,6 +18,10 @@ Smoke test the shelf, keyboard search, rotation, duplicate copies, the Projects 
 
 ## Arcade
 
-Use the Arcade tab or open `arcade/orbital.html` and `arcade/signal-lost.html` directly. Both games use static files, local fonts and browser storage. No server API is needed. Their scripts are loaded only on the game pages.
+Use the Arcade tab or open `arcade/dust.html`, `arcade/orbital.html` or `arcade/signal-lost.html` directly. All three games use static files, local fonts and browser storage. No server API is needed. Their scripts are loaded only on the game pages.
 
 Run `node scripts/verify-arcade.mjs` after building. It checks the fixed-step flight model, solvable courses, FFT round-trip, decoding under interference and page links. Daily flights use UTC. Signal Lost uses synthetic radio packets and optional audio output, with no microphone access.
+
+Dust Run uses a fixed-step simulation. Drag or use W/S to fly and Space to dash. Orbital adds lateral jets and an optional rescue on each fixed course. Signal Lost has a time trial with two carrier changes per transmission.
+
+Press G for Map, W for wallpaper, and Escape to return. The homepage only renders the masthead. The full station and patrol simulation is visible in wallpaper mode. Test the map, zoom, rotation and cargo routes with `node scripts/verify-galaxy.mjs`.
