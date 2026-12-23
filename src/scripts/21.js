@@ -92,7 +92,7 @@ document.addEventListener("DOMContentLoaded",()=>{
 ["Helicon",0.58,0.29,"forest",0,3,"The home world of Hari Seldon."],
 ["Synnax",0.91,0.44,"ocean",0,3,"The home world of mathematician Gaal Dornick."],
 ["Neotrantor",0.58,0.59,"forest",0,3,"A later centre of remnant Imperial authority."],
-["Survey",0.69,0.06,"rings",1,3,"An invented ringed world, retained as an astronomical visual study rather than attributed to Asimov."],
+["Survey",0.69,0.06,"rings",1,3,"A receiver under the rings picks up five repeating transmissions. The last one is a set of coordinates."],
   ].map(([name,x,y,type,output,need,description],i)=>({id:name.toLowerCase(),name,x,y,type,output,need,description,i}));
   const tint={city:"#99d9ff",rings:"#ffbc76",ocean:"#75e1e3",desert:"#ff9a6f",forest:"#a5df86",ice:"#c9caff",volcanic:"#ff7759"};
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -852,55 +852,73 @@ document.addEventListener("DOMContentLoaded",()=>{
       ringPass(true);ctx.textAlign='left';
     }
 
-    giant(ctx,cx,cy,size) {
-      const step = this.mode==="world"?Math.max(2.6,size/this.worldScale/63):Math.max(2.6,size/48);
-      const angle = -0.31+(this.mode==="world"?this.pitch*.28:0);
-      const cos = Math.cos(angle), sin = Math.sin(angle);
-      ctx.font = step * 1.69 + "px monospace";
-      // Light grazes the upper atmosphere. The ring crosses the sunlit
-      // hemisphere in front, and disappears behind the night side.
-      const ice = ["#27334a","#354765","#465980","#57779c","#759ac0","#87bccc","#afd9dc","#d2ebf0","#fff8df"];
-      const clay = ["#251e29","#542f36","#8d4046","#b45345","#d2784c","#ed9755","#ffb371","#ffcf8f","#ffdda5"];
-      const cream = ["#24202d","#503142","#845154","#ae7462","#d8916d","#f0b37d","#ffce92","#ffe4bc","#fff0d4"];
-      const glyphs = ".:-=+*#%@";
-      for (let row = -Math.ceil(size/step*1.7); row <= Math.ceil(size/step*1.7); row++) {
-        if(cy+row*step*1.35< -step||cy+row*step*1.35>this.viewHeight+step)continue;
-        const y = (row * step * 1.35) / size;
-        for (let col = -Math.ceil(size/step*2.15); col <= Math.ceil(size/step*2.15); col++) {
-          if(cx+col*step< -step||cx+col*step>this.viewWidth+step)continue;
-          const x = (col * step) / size;
-          const u = x * cos + y * sin;
-          const v = -x * sin + y * cos;
-          const depth = 1 - u * u - v * v;
-          const ring = Math.hypot(u,v*(1/Math.max(.16,Math.abs(Math.sin(.22+(this.mode==="world"?this.pitch:0))))));
-          const grain = this.noise(col, row, 97);
-          let intensity, ramp;
-          if (ring >= 1.18 && ring < 2.12 && (depth < 0 || v > 0)) {
-            if ((ring > 1.67 && ring < 1.75) || (ring > 1.95 && ring < 2.04))
-              continue;
-            const band = .5 + .5*Math.cos(ring*97);
-            intensity = .39+.29*band+.31*grain;
-            if (v<0 && u>0 && v>-.285) intensity*=.51;
-            if (ring<1.32) intensity*=.49;
-            ramp = ring>1.905 && ring<1.95 ? cream : ice;
-          } else if (depth>=0) {
-            const z=Math.sqrt(depth);
-            const swirl=.022*Math.sin(u*7+this.rotation+Math.sin(v*27)*.62+v*5)
-                       +.013*Math.sin(u*18+v*8);
-            const tilt=this.mode==="world"?this.pitch:0;const latitude=v*Math.cos(tilt)-z*Math.sin(tilt)+swirl;
-            const cloud=.5+.3*Math.cos(latitude*27)+.2*Math.sin(latitude*48);
-            const sunlight=Math.max(0,-.57*u-.57*v+.59*z);
-            const rim=(1-z)**3*.64;
-            const wash=.03+.11*cloud+.05*Math.sin(latitude*95);
-            intensity=.16+rim+sunlight*(.72+wash)+(grain-.5)*.14;
-            if (latitude>.25 && latitude<.4) intensity*=.57;
-            ramp=cloud+.17*grain>.48?cream:clay;
-          } else continue;
-          const index=Math.max(0,Math.min(8,Math.floor(intensity*9)));
-          ctx.fillStyle=ramp[index];
-          ctx.fillText(glyphs[index],cx+x*size,cy+y*size);
+    // Print the rings in two passes so the planet occludes their far side.
+    engraving(c,{x,y,r,world}){
+      c.save();c.translate(x,y);c.rotate(-.30);
+      const rings=world.type==='rings';
+      const rnd=()=>this.random();
+      const arc=(a,b,start,end,ink,weight)=>{
+        c.beginPath();c.ellipse(0,0,a,b,0,start,end);
+        c.strokeStyle=ink;c.lineWidth=weight;c.stroke();
+      };
+      const belt=near=>{
+        if(!rings)return;
+        for(let i=0;i<134;i++){
+          const a=r*(1.34+.0076*i);
+          if(i>90&&i<98||i>47&&i<50)continue;
+          c.globalAlpha=(near?.84:.54)*(.15+.73*rnd())*(i<24?.44:1);
+          arc(a,a*.195,near?0:Math.PI,near?Math.PI:tau,'#f8f2de',Math.max(.45,r*.0057));
+        }
+        c.globalAlpha=1;
+      };
+      belt(false);
+      c.fillStyle='#101112';c.beginPath();c.arc(0,0,r,0,tau);c.fill();
+      const unit=Math.max(.74,r/175);
+      c.fillStyle='#f8f5e7';
+      for(let j=-r;j<r;j+=unit){
+        const half=Math.sqrt(r*r-j*j);
+        for(let i=-half;i<half;i+=unit){
+          const u=i/r,v=j/r,z=Math.sqrt(Math.max(0,1-u*u-v*v));
+          const lat=Math.asin(clamp(v*.98-z*.195,-1,1));
+          const band=.81+.12*Math.sin(lat*21)+.075*Math.cos(lat*69)+.05*Math.sin(lat*186+u);
+          const light=Math.max(0,.27*z-.57*u-.77*v);
+          const value=(rings?band:.84)*light+.22*(1-z)**4+.01;
+          if(rnd()>value)continue;
+          c.fillRect(i+rnd()*unit*.55,j+rnd()*unit*.55,unit*.85,unit*.85);
         }
       }
+      arc(r,r,0,tau,'#f3edda65',.7);
+      arc(r,r,Math.PI*.98,Math.PI*1.65,'#fff9e8',1.25);
+      belt(true);c.restore();
+    }
+
+    masthead(){
+      const art=document.getElementById('orbit-art');
+      art.width=this.canvas.width;art.height=this.canvas.height;
+      const c=art.getContext('2d'),w=this.viewWidth,h=this.viewHeight;
+      c.scale(this.dpr,this.dpr);
+      this.seed=this.sceneSeed??72931;
+      const planet=this.bodies[0];
+      const rnd=()=>this.random();
+      for(let i=0;i<w*h/355;i++){
+        const x=rnd()*w,y=rnd()*h;
+        c.globalAlpha=(.15+rnd()**3*.83)*(x<w*.46?.4:1);
+        c.fillStyle='#fff9e8';
+        if(i%42===0){
+          c.fillRect(x-3,y,7,.8);c.fillRect(x,y-3,.8,7);
+        }else{
+          const d=.45+rnd()**4*1.4;
+          c.fillRect(x,y,d,d);
+        }
+      }
+      c.globalAlpha=1;
+      c.save();c.translate(planet.x,planet.y);c.rotate(-.30);
+      for(const size of [3.05,4.85]){
+        c.beginPath();c.ellipse(0,0,planet.r*size,planet.r*size*.29,0,0,tau);
+        c.strokeStyle='#e7e5d72b';c.lineWidth=.75;c.stroke();
+      }
+      c.restore();
+      for(const b of this.bodies)this.engraving(c,b);
     }
 
     refresh(){
@@ -909,6 +927,16 @@ document.addEventListener("DOMContentLoaded",()=>{
       const W=this.width,H=this.height,X=this.offset;
       this.bodies=[];
       const place=(world,x,y,r)=>this.bodies.push({world,x,y,r});
+      this.inHeader=this.mode==='home'&&!document.body.classList.contains('wallpaper')&&!document.body.hasAttribute('data-studio');
+      if(this.inHeader){
+        const phone=w<=680;
+        const x=w*(phone?.715:.725),y=h*(phone?.39:.51);
+        const r=Math.min(w*(phone?.127:.113),h*.346);
+        place(worlds.find(v=>v.id==='survey'),x,y,r);
+        place(worlds[2],x-2.6*r,y-.32*r,.139*r);
+        place(worlds[0],x+1.62*r,y+.61*r,.081*r);
+        this.masthead();this.draw();return;
+      }
       if(this.mode==="home"){
         place(worlds[0],w*(compact?.21:.12),h*(compact?.976:.99),Math.min(w*.16,h*(compact?.105:.147)));
         place(worlds.find(w=>w.id==='survey'),X+W*.687,H*.215,Math.min(H*.174,W*.135));
@@ -923,99 +951,8 @@ document.addEventListener("DOMContentLoaded",()=>{
       else this.paintOrbit();
       this.draw();
     }
-    globe(ctx,p) {
-      const {x:cx,y:cy,r,world}=p;
-      const close=this.mode==="world";
-      if(world.type==="rings") {
-        this.giant(ctx,cx,cy,r);
-        return;
-      }
-      const sky=["#0c192c","#123259","#1e5799","#337ecb","#56b8e3","#9ce5ff","#deffff"];
-      const ice=["#192440","#253458","#375c88","#658cb2","#80c9ec","#bce6ff","#ebffff"];
-      const land=["#0a1f2c","#11454c","#28696b","#43997e","#7fb280","#b8d795","#e5edb6"];
-      const fire=["#281422","#502034","#a43c36","#e87847","#ff9f4f","#ffd284","#fff1a7"];
-      const city=["#567bbb","#b9ac89","#dc9045","#ffa540","#ffc35c","#ffe192","#fff5d5"];
-      const palettes={city:sky,forest:land,ice,volcanic:fire,desert:fire,ocean:sky};
-      const field=palettes[world.type];
-      const step=close?Math.max(2.45,r/this.worldScale/62):Math.max(2.45,r/42);
-      const ch=step*1.35;
-      ctx.font=step*1.72+"px monospace";
-      ctx.textBaseline="middle";
-      const salt=world.i*37+71;
-      const spin=close?this.rotation:0,pitch=close?this.pitch:0,cp=Math.cos(pitch),sp=Math.sin(pitch);
-      const draw=(j,i,g,color)=>{
-        ctx.fillStyle=color;
-        ctx.fillText(g,cx+i*step,cy+j*ch);
-      };
-      // Longitude wraps seamlessly around each sphere. The illuminated rim
-      // resolves into ports and boulevards on the night side of Trantor.
-      for(let j=-Math.ceil(r/ch+4);j<=r/ch+4;j++){
-        const v=j*ch/r;
-        if(cy+j*ch>this.viewHeight+ch)break;if(cy+j*ch< -ch)continue;
-        for(let i=-Math.ceil(r/step+5);i<=r/step+5;i++) {
-          if(cx+i*step< -step||cx+i*step>this.viewWidth+step)continue;
-          const u=i*step/r;
-          const sq=u*u+v*v;
-          const rim=(Math.sqrt(sq)-1)*r/step;
-          const shade=this.noise(i,j,salt);
-          if(sq>=1) {
-            if(rim<.8)draw(j,i,shade>.5?":":"+",field[5]);
-            else if(rim<4 && shade>rim*.204) draw(j,i,".",field[rim<2?3:2]);
-            continue;
-          }
-          const z=Math.sqrt(1-sq);
-          const light=clamp(-u*.54-v*.65+z*.46);
-          const yy=v*cp-z*sp,zz=v*sp+z*cp;
-          const lon=Math.atan2(u,zz)+spin;
-          const lat=Math.asin(clamp(yy,-1,1));
-          const a=Math.cos(lon)*4+lat*2.7;
-          const b=Math.sin(lon)*4-lat*1.4;
-          const density=this.smoothNoise(a,b,salt)*.49+
-            this.smoothNoise(a*3,b*3,salt+7)*.33+this.smoothNoise(a*8,b*8,salt+4)*.18;
-          const brightness=clamp(.11+(.50+density*.60)*light+shade*.11+(1-z)**3*.36);
-          let ramp=field;
-          let index=Math.floor(brightness*6);
-          let glyph=".:+*#%@"[index];
-          switch(world.type) {
-            case "city": {
-              const district=density+.06*Math.sin(lon*48+lat*6);
-              const avenues=Math.abs(Math.sin(lon*22+lat*9))<.122;
-              const rail=Math.abs(Math.sin(lat*30))<.21;
-              if(district>.41 && (avenues||rail||shade>1.17-district)) {
-                index=clamp(Math.floor(2+(district-.4)*9+shade*1.8),1,6);
-                ramp=city;
-                glyph=(rail||avenues) ? rail?"=":"|" : shade>.86?"*":"+";
-              } else {
-                index=clamp(Math.floor(index*.67+shade*1.2),0,6);
-                glyph=".:+=*#@"[index];
-              }
-              break;
-            }
-            case "forest":
-            case "ocean":
-              if(density>(world.type==="forest"?.37:.56)) ramp=land;
-              else ramp=sky;
-              if(Math.sin(lat*19+3*Math.sin(lon*4)+density*5)>.75 && light>.22) {
-                ramp=ice;index=Math.min(6,index+2);glyph="=";
-              }
-              break;
-            case "desert":
-              if(Math.sin(lat*27+density*8)>0)glyph="~";
-              break;
-            case "volcanic":
-              if(Math.abs(density-.47)<.022) {glyph="*";index=5}
-              else {ramp=ice;index=Math.floor(index*.48);glyph=".:+"[index]}
-              break;
-            case "ice":
-              if(Math.abs(density-.53)<.017) {glyph=":";index=1}
-          }
-          draw(j,i,glyph,ramp[index]);
-        }
-      }
-    }
+    globe(ctx,p){this.engraving(ctx,p)}
 
-    // An inclined stellar disk behind the route chart. Only the chart moves
-    // when the observer pans, so the distant stars remain in the background.
     galaxy(ctx){
       const w=this.viewWidth,h=this.viewHeight,c=this.camera;
       const step=Math.max(3,Math.sqrt(w*h/73500));
@@ -1080,15 +1017,18 @@ document.addEventListener("DOMContentLoaded",()=>{
           const color=tint[world.type];
           ctx.strokeStyle=color+(hot?"a0":"55");ctx.lineWidth=1;
           ctx.beginPath();ctx.arc(x,y,r+(hot?5:1),0,tau);ctx.stroke();
-          ctx.fillStyle=color;ctx.font=(hot?22:17)+"px monospace";
-          ctx.fillText(world.i===0?"✧":"*",x,y);
+          ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,hot?4:world.i===0?3.5:2,0,tau);ctx.fill();
+          if(world.i===0){
+            ctx.beginPath();ctx.arc(x,y,r-4,0,tau);ctx.stroke();
+          }
         }
-        ctx.font=(this.viewWidth<500?12:15)+"px system-ui, sans-serif";
-        const ly=map?y+(world.id==='smyrno'||world.id==='siwenna'?-1:1)*(r+12):(y+r+25<this.viewHeight ? y+r+19 : y-r-18);
+        ctx.font=(this.viewWidth<500?12:14)+"px system-ui, sans-serif";
+        const ly=map?y+this.labelOffset(p):(y+r+25<this.viewHeight ? y+r+19 : y-r-18);
         const lx=clamp(x,35,this.viewWidth-35);
         ctx.shadowColor="#020711"; ctx.shadowBlur=6;
         ctx.fillStyle=hot?"#ffdb98":"#e6effc";
-        ctx.fillText(world.name,lx,ly);
+        ctx.strokeStyle='#101112dd';ctx.lineWidth=4;ctx.lineJoin='round';
+        ctx.strokeText(world.name,lx,ly);ctx.fillText(world.name,lx,ly);
         ctx.shadowBlur=0;
       }
       ctx.textAlign="left";
@@ -1280,6 +1220,19 @@ document.addEventListener("DOMContentLoaded",()=>{
       ctx.textBaseline="middle";
       ctx.textAlign="left";
       const t=this.time;
+      if(this.inHeader){
+        this.targets=[];
+        ctx.fillStyle='#f4eddc';ctx.font='11px monospace';
+        for(let i=0;i<3;i++){
+          const p=(t*.009+i*.34)%1;
+          const x=w*(.4+p*.69),y=h*(.82-.58*p+.12*Math.sin(i+3*p));
+          if(this.bodies.some(b=>Math.hypot(x-b.x,y-b.y)<b.r+12))continue;
+          ctx.globalAlpha=Math.min(1,Math.sin(p*Math.PI)*1.3);
+          ctx.fillText(i===0?'··─[=]>':'· · ▸',x,y);
+        }
+        ctx.globalAlpha=1;
+        this.labels(ctx);return;
+      }
       ctx.font="11px monospace";
       for(let i=0;i<Math.min(440,Math.round(w*h/2100));i++){
         const bx=this.noise(i,5,170)*w,by=this.noise(i,1,676)*h;
@@ -1393,19 +1346,23 @@ document.addEventListener("DOMContentLoaded",()=>{
       window.dispatchEvent(new CustomEvent("galaxy-change",{detail:this.state()}));
     }
 
+    labelOffset(p){
+      const above=['smyrno','siwenna','trantor','askone'].includes(p.world.id);
+      return (above?-1:1)*(p.r+12);
+    }
     hit(x,y){
       if(this.mode==="world")return null;
       const map=this.mode==="map";
       return this.nodes().find(p=>
         Math.hypot(p.x-x,p.y-y)<Math.max(20,p.r+4) ||
-        (map && Math.abs(x-p.x)<40 && Math.abs(y-p.y-(p.world.id==='smyrno'||p.world.id==='siwenna'?-1:1)*(p.r+12))<13))?.world;
+        (map && Math.abs(x-p.x)<40 && Math.abs(y-p.y-this.labelOffset(p))<13))?.world;
     }
 
     moveMap(dx,dy,zoom,x=this.viewWidth*.5,y=this.viewHeight*.474) {
       const c=this.camera,w=this.viewWidth,h=this.viewHeight;
       const scale=clamp(zoom,1,3.8)/c.zoom;
       c.zoom*=scale;
-      const mx=w*(c.zoom-1),my=h*(c.zoom-1);
+      const mx=w*.5*(c.zoom-1),my=h*.526*(c.zoom-1);
       c.x=clamp(c.x*scale+(x-w*.5)*(1-scale)+dx,-mx,mx);
       c.y=clamp(c.y*scale+(y-h*.474)*(1-scale)+dy,-my,my);
       this.schedule();
@@ -1458,7 +1415,7 @@ document.addEventListener("DOMContentLoaded",()=>{
       this.elapsed += elapsed;
       // Leave main-thread time for scrolling and dial back costly ambient frames.
       const cost=this.drawCost||0;
-      const rate=this.mode==='home'
+      const rate=this.inHeader?10:this.mode==='home'
         ? (now<(this.interactiveUntil||0)||cost>12?12:20)
         : cost<8?60:cost<18?30:20;
       if(this.elapsed+.0015>=1/rate){
@@ -1495,8 +1452,9 @@ document.addEventListener("DOMContentLoaded",()=>{
     overview:()=>battle.change("map"),
     back:()=>battle.change(battle.mode==="world"?"map":"home"),
     focus:id=>battle.change("world",id),
-    zoom:scale=>battle.zoomWorld(scale),
-    zoomValue:()=>battle.worldScale,
+    zoom:scale=>battle.mode==='map'?battle.moveMap(0,0,scale):battle.zoomWorld(scale),
+    zoomValue:()=>battle.mode==='map'?battle.camera.zoom:battle.worldScale,
+    resize:()=>{const before=battle.inHeader;battle.resize();if(before===battle.inHeader)battle.refresh()},
     refresh:()=>battle.schedule(),
     traffic:()=>battle.market.jobs.map((j,i)=>({id:j.serial??i,name:vessel(j),from:j.from.name,to:j.to.name,cargo:goods[j.good],quantity:j.qty,progress:clamp(j.age/j.duration)})),
     track:id=>battle.follow(id),
@@ -1575,46 +1533,20 @@ document.addEventListener("DOMContentLoaded",()=>{
   });
   // A gesture is a burst, including the OS-generated momentum tail. Never
   // change views twice in one burst. Trackpad pan/rotation is independent of zoom.
-  let wheelAt=-Infinity,wheelMode='',wheelSum=0,wheelLocked=false,wheelDirection=0;
   const wheelPixels=e=>{const scale=e.deltaMode===1?16:e.deltaMode===2?innerHeight:1;return [e.deltaX*scale,e.deltaY*scale]};
   const classicWheel=e=>e.deltaMode!==0||(!e.deltaX&&[100,120].includes(Math.abs(e.deltaY)));
-  const scrollable=(target,dy)=>{
-    for(let el=target;el&&el!==document.body;el=el.parentElement){
-      if(el.matches?.('dialog, input, textarea, select, [contenteditable], .dx-rail'))return true;
-      const overflow=getComputedStyle(el).overflowY;
-      if(/auto|scroll/.test(overflow)&&el.scrollHeight>el.clientHeight+1&&((dy>0&&el.scrollTop+el.clientHeight<el.scrollHeight-1)||(dy<0&&el.scrollTop>1)))return true;
-    }return false;
-  };
   window.addEventListener('wheel',e=>{
     if(e.target.closest?.('#atlas-choices,#atlas-nav,#atlas-world,#fleet-log,#sky-tools'))return;
     if(document.body.classList.contains('wallpaper')||e.defaultPrevented||document.querySelector('dialog[open]'))return;
     if(scene.hidden)return;
-    const target=e.target instanceof Element?e.target:document.body;
-    const [dx,dy]=wheelPixels(e),now=performance.now(),mode=battle.mode;
-    if(!dx&&!dy)return;
-    const dir=Math.sign(dy),fresh=now-wheelAt>180||(dir&&wheelDirection&&dir!==wheelDirection);
-    if(fresh){wheelMode=mode;wheelSum=0;wheelLocked=false;}
-    if(dir)wheelDirection=dir;wheelAt=now;
-    if(wheelLocked||wheelMode!==mode){if(mode!=='home'||target===canvas)e.preventDefault();return;}
+    const [dx,dy]=wheelPixels(e),mode=battle.mode;
+    if(mode==='home'||(!dx&&!dy))return;
     const mouse=classicWheel(e),zoom=e.ctrlKey||e.shiftKey||mouse;
     const p=point(e),factor=Math.exp(-clamp(dy||dx,-180,180)*(e.ctrlKey?.009:.0028));
-    if(mode==='home'){
-      if(e.ctrlKey||e.shiftKey||target.closest('button,a,input,textarea,select,[contenteditable]')||scrollable(target,dy))return;
-      const root=document.scrollingElement,atEnd=root.scrollTop+innerHeight>=root.scrollHeight-3;
-      if(!atEnd||Math.abs(dx)>Math.abs(dy))return;
-      if(dy>0){e.preventDefault();wheelSum+=dy;if(wheelSum>=42){wheelLocked=true;api.overview();}}
-      else if(target===canvas&&mouse){const hit=battle.hit(p.x,p.y);if(hit){e.preventDefault();wheelLocked=true;api.focus(hit.id);}}
-      return;
-    }
     e.preventDefault();
     if(mode==='map'){
-      if(mouse||e.ctrlKey||e.shiftKey){battle.moveMap(0,0,battle.camera.zoom*factor,p.x,p.y);return}
-      if(!e.ctrlKey&&!e.shiftKey&&Math.abs(dy)>Math.abs(dx)){
-        if(dy<0){if(battle.camera.zoom>1.015){battle.moveMap(0,0,battle.camera.zoom*Math.exp(clamp(dy,-180,0)*.006),battle.viewWidth*.5,battle.viewHeight*.474);wheelSum=0;}else{wheelSum+=dy;if(wheelSum<=-28){wheelLocked=true;api.home();}}}
-        else battle.moveMap(0,0,battle.camera.zoom*Math.exp(clamp(dy,0,150)*.002),p.x,p.y);
-        return;
-      }
-      if(battle.camera.zoom>1.015)battle.moveMap(-dx,-dy,battle.camera.zoom);
+      if(mouse||e.ctrlKey||e.shiftKey||Math.abs(dy)>Math.abs(dx)*2)battle.moveMap(0,0,battle.camera.zoom*factor,p.x,p.y);
+      else battle.moveMap(-dx,-dy,battle.camera.zoom);
     }else if(zoom){battle.zoomWorld(battle.worldScale*factor,p);}
     else battle.turnWorld(-dx,-dy);
   },{passive:false});

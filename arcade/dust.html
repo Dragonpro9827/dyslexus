@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dust Run — dyslexus</title><link rel="stylesheet" href="base.css">
+<style>
+:root{--accent:#ffa479}
+main{width:min(94%,1050px,calc(155svh - 200px));min-width:min(94%,640px)}
+#belt{aspect-ratio:16/9;cursor:crosshair;outline-offset:3px}
+#dash{min-width:120px;flex:none;touch-action:manipulation}
+#play{flex:none;min-width:120px}
+.buttons{justify-content:flex-start;flex-wrap:wrap}
+#result{margin-left:auto;color:var(--gray);font:14px/1.5 var(--mono)}
+dl{justify-content:space-between}
+@media(max-width:620px) and (orientation:portrait){
+ .title p{margin-bottom:0}#result{width:100%;margin:0}
+}
+@media(max-height:500px) and (orientation:landscape){
+ main{display:grid;grid-template-columns:1fr 156px;gap:8px;width:min(99%,calc(146svh + 140px));padding:5px 0}
+ .title,details,header a:last-child{display:none}
+ header,.buttons,dl{grid-column:2;display:flex;flex-flow:column;align-items:start;gap:5px;margin:0;padding:0;border:none}
+ #belt{grid-row:1/4;grid-column:1}dl>div{display:flex;gap:7px;align-items:center}dd{margin:0}
+}
+</style></head>
+<body><main>
+<header><a href="../index.html#arcade">← Arcade</a><a href="orbital.html">Orbital ↗</a></header>
+<div class="title"><h1>Dust Run</h1><p>Fly close to the rocks to build a streak. Dash through a rock to break it.</p></div>
+<canvas id="belt" width="960" height="540" tabindex="0" aria-label="Asteroid field. Steer up or down with arrows, W and S, or by dragging. Space to phase through danger."></canvas>
+<dl>
+<div><dt>Score</dt><dd id="score">0</dd></div>
+<div><dt>Streak</dt><dd id="multi">×1</dd></div>
+<div><dt>Dash</dt><dd id="charge">Ready</dd></div>
+<div><dt>Best</dt><dd id="record">0</dd></div>
+</dl>
+<div class="buttons"><button class="action" id="play">Start run</button><button id="dash" disabled>Dash</button><span id="result" role="status">Ready</span></div>
+<details><summary>How to fly</summary>
+<p>Steer with ↑ and ↓ or W and S. On a phone, drag anywhere on the field. Tap Dash or press Space to phase through danger for 0.42 seconds. Recharging takes two seconds. Press P to pause and R to restart.</p>
+<p>Each near miss adds to your multiplier for four seconds. Pick up the bright diamonds for 75 points and an instant recharge. Break rocks for 40 points each. Both bonuses scale with your multiplier. Your high score stays on this device.</p></details>
+</main><script src="belt.js"></script><script src="dust.js"></script></body></html>

@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Orbital — dyslexus</title><link rel="stylesheet" href="base.css">
 <style>
-#chart{cursor:crosshair}#burn button{flex:1;touch-action:none;user-select:none}#burn button:active,#burn button.on{color:#090e15;background:var(--gold)}
+#chart{cursor:crosshair}#burn{gap:5px}#burn button{flex:1;padding:8px 2px;touch-action:none;user-select:none}#burn button:active,#burn button.on{color:#090e15;background:var(--gold)}
 #status{color:var(--mint)}#flight{display:flex;justify-content:space-between;align-items:center;margin-top:18px}
 #flight button{padding:5px 0;color:var(--gray)}#flight button:hover{color:var(--gold)}
 </style></head>
@@ -21,13 +21,14 @@
 <label for="power" class="reading">Launch speed <output id="speed"></output></label>
 <input id="power" type="range" min="75" max="245" value="180">
 <div class="buttons"><button class="action" id="launch">Launch</button><button id="reset">Reset</button></div>
-<div class="buttons" id="burn" hidden><button id="slow">Brake ↓</button><button id="fast">Thrust ↑</button></div>
+<div class="buttons" id="burn" hidden><button id="port" aria-label="Turn left">↶</button><button id="slow">Brake ↓</button><button id="fast">Thrust ↑</button><button id="starboard" aria-label="Turn right">↷</button></div>
+<p class="note" id="rescue"></p>
 <p class="note" id="help">Drag on the chart to aim. The dotted path predicts your flight without engine burns.</p>
 <div id="flight"><small>Best fuel left</small><span class="number" id="best"></span></div>
 <div class="row"><button id="replay" hidden>Replay best</button><button id="share">Copy flight link</button></div>
 </aside></div>
 <details><summary>Flight manual</summary>
-<p>Adjust heading and speed before launch. The ship starts with 265 units of fuel. Every unit of launch speed costs one unit of fuel. Positive headings point up. Hold Up or Down during flight to accelerate or brake along the current heading. Each burn changes the remaining trajectory.</p>
+<p>Adjust heading and speed before launch. The ship starts with 265 units of fuel. Every unit of launch speed costs one unit of fuel. Positive headings point up. Hold ↑ or ↓ to accelerate or brake. Use ← or → for lateral thrust. Fly through the green capsule and reach the beacon on the same flight to complete a rescue. Each burn changes the remaining trajectory.</p>
 <p>Press Space to launch or pause and R to retry. Fly into the amber ring within 14 seconds. A slower successful launch leaves more fuel and earns a higher score. Scores and replays are stored on this device. The daily flight changes at midnight UTC.</p>
 </details>
 </main><script src="flight.js"></script><script src="orbital.js"></script></body></html>

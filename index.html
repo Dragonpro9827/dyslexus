@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
-    <meta name="theme-color" content="#080c13" />
+    <meta name="theme-color" content="#101112" />
     <meta
       name="description"
       content="dyslexus — personal bookshelf, projects and electrical engineering notes."
@@ -20,10 +20,10 @@
       content="https://dyslexus-orbit-admin.robert-cirlanm.workers.dev"
     />
     <script>if(location.hostname.endsWith(".workers.dev")&&!document.querySelector("base")){const base=document.createElement("base");base.id="dx-assets";base.href="https://dragonpro9827.github.io/dyslexus/";document.head.append(base)}</script>
-<link rel="stylesheet" href="assets/build/site.e8f23801d0aa6bc4.css">
-<script defer src="assets/build/shelf.e97cbd48842f6d83.js"></script>
-<script defer src="assets/build/sky.48b5964e7504d3f1.js"></script>
-<script defer src="assets/build/journal.4f69911e73637c23.js"></script>
+<link rel="stylesheet" href="assets/build/site.23b1e01adb27ba3b.css">
+<script defer src="assets/build/shelf.87f0bda2e5341f78.js"></script>
+<script defer src="assets/build/sky.58571e915692333b.js"></script>
+<script defer src="assets/build/journal.9963e6a58c9e7d9a.js"></script>
 <script>document.getElementById("dx-assets")?.remove()</script>
 </head>
   <body data-background="full">
@@ -32,16 +32,18 @@
       <canvas
         id="battle"
         role="img"
-        aria-label="A colored ASCII sky with an orbital city, a ringed planet, freighters and two fleets."
+        aria-label="Survey and its rings. Open Map to explore fifteen worlds and track freighters."
       ></canvas>
     </div>
     <div class="page">
+      <div class="mast">
       <header>
         <div class="signature"><h1>dyslexus</h1><button id="edit-trigger" hidden aria-label="Edit a local copy" title="Edit a local copy (Alt+E)" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 20l4.8-1 12-12a2.1 2.1 0 0 0-3.8-3.8l-12 12L4 20ZM14 6l4 4"/></svg></button></div>
         <div id="profile-links"></div>
         <a id="library-in" href="#library" hidden>Library</a>
       </header>
       <p class="identity" id="site-tagline"></p>
+      </div>
 
       <main class="site-main">
         <div class="tabs" role="tablist" aria-label="Sections">
@@ -98,8 +100,18 @@
           </button>
         </div>
         <section id="arcade" role="tabpanel" aria-labelledby="tab-arcade" hidden>
-          <a class="project" href="arcade/orbital.html"><h3>Orbital ↗</h3><p>Use gravity to reach the beacon on one tank.</p></a>
-          <a class="project" href="arcade/signal-lost.html"><h3>Signal Lost ↗</h3><p>Tune in to five transmissions from a missing crew.</p></a>
+          <a href="arcade/dust.html">
+            <canvas width="720" height="360" aria-hidden="true"></canvas>
+            <h3>Dust Run</h3><p>Skim the rocks for points. Dash through the ones you can’t dodge.</p>
+          </a>
+          <a href="arcade/orbital.html">
+            <canvas width="720" height="360" aria-hidden="true"></canvas>
+            <h3>Orbital</h3><p>Slingshot around planets and reach the beacon on a single tank.</p>
+          </a>
+          <a href="arcade/signal-lost.html">
+            <canvas width="720" height="360" aria-hidden="true"></canvas>
+            <h3>Signal Lost</h3><p>Pick a voice out of the static and trace the missing crew.</p>
+          </a>
         </section>
         <section
           class="content"
@@ -331,13 +343,13 @@
       <a id="admin-in" href="https://dyslexus-orbit-admin.robert-cirlanm.workers.dev/admin">Admin</a>
       <noscript
         ><p>
-          Enable JavaScript to animate the battle and switch sections.
+          Enable JavaScript to browse the books, play games and explore the map.
         </p></noscript
       >
     </div>
 
     <nav id="atlas-nav" aria-label="Explore the galaxy">
-      <button id="atlas-open" type="button" title="Map (G)" aria-label="Map"><span>Map</span></button>
+      <button id="atlas-open" type="button" title="Map (G)" aria-label="Map"><span>Map</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="12" r="7"/><ellipse cx="12" cy="12" rx="12" ry="3" transform="rotate(-32 12 12)"/></svg></button>
       <div id="atlas-controls" hidden>
         <button id="atlas-back" type="button">← Map</button>
         <button id="atlas-home" type="button">Back to site</button>

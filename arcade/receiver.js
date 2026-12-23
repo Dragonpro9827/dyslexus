@@ -63,6 +63,13 @@ const Radio=(()=>{
     fft(re,im,true);
     return {mag,wave:re,alignment,carrier,interference,locked,character:String.fromCharCode(code)};
   }
-  return {levels,fft,transmit,receive};
+  // Translate the whole band to preserve the distance to every interferer.
+  function hop(level,index){
+    const part=Math.min(2,Math.floor(index*3/level.message.length));
+    const delta=[0,48,-38][part];
+    return {...level,f:level.f+delta,jammers:level.jammers.map(f=>f+delta),
+      phase:level.phase+[0,-75,30][part],part};
+  }
+  return {levels,fft,transmit,receive,hop};
 })();
 if(typeof module!=='undefined')module.exports=Radio;

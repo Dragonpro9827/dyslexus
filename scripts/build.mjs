@@ -27,8 +27,20 @@ const css=[...template.matchAll(source)].map(m=>m[1]).filter(p=>p.endsWith('.css
   .map(path=>path.endsWith('/08.css')?read(path):read(path).replace(/\/\*[\s\S]*?\*\//g,''))
   .join('\n').replaceAll('url(assets/', 'url(../');
 const style=emit('site','css',css);
+// Leave research data in the source catalog. Exclude unused lookup URLs from the bundle.
+function publicScript(id){
+  const source=read('src/scripts/'+id+'.js');
+  if(id!==20)return source;
+  const skip=new Set(['lookupLinks','coverCandidates','repairCovers','editionBasis',
+    'editionSource','coverStatus','referenceSource','coverReview','coverSourceCheck',
+    'coverEdition','editionFamily','coverFamilyConfirmed']);
+  return source.replace(/, fixture=(\[.*?\]), series=/,(_,data)=>{
+    const rows=JSON.parse(data);
+    return ', fixture='+JSON.stringify(rows,(k,v)=>skip.has(k)?undefined:v)+', series=';
+  });
+}
 function bundle(name,ids){
-  return emit(name,'js',ids.map(id=>read('src/scripts/'+id+'.js')).join('\n;\n'));
+  return emit(name,'js',ids.map(publicScript).join('\n;\n'));
 }
 const scripts=[bundle('shelf',[15,16,17,18,19,20]),bundle('sky',[21,24]),bundle('journal',[22,23,27])];
 const owner=bundle('owner',[26]);
