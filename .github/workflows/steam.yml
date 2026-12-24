@@ -1,0 +1,55 @@
+name: Steam profile
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['index.html', 'steam.mjs', '.github/workflows/steam.yml']
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+permissions:
+  contents: write
+concurrency: steam-profile
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --no-audit --no-fund --ignore-scripts --no-save playwright-core@1.55.0
+      - name: Check that the library renders
+        if: github.event_name != 'schedule'
+        continue-on-error: true
+        run: |
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright-core'
+          import {readFileSync} from 'node:fs'
+          const browser = await chromium.launch({channel:'chrome'})
+          const p = await browser.newPage()
+          p.on('pageerror', e => console.error('::error::'+ e.message.slice(0,200)))
+          await p.route('**/*', route => route.request().isNavigationRequest() ? route.fulfill({body:readFileSync('index.html'),contentType:'text/html; charset=utf-8'}) : route.abort())
+          await p.goto('https://example.test/dyslexus/')
+          console.log('Heading:', await p.locator('h1').allTextContents())
+          if (!await p.locator('main .game').count()) throw Error('Game shelf missing')
+          await browser.close()
+          JS
+      - name: Read public Steam progress
+        run: |
+          git fetch origin steam-data --depth=1 && git show FETCH_HEAD:steam.json > previous.json || rm -f previous.json
+          node steam.mjs
+      - name: Publish progress to the separate steam-data branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          gh auth setup-git
+          git add -f steam.json
+          tree=$(git ls-files -s steam.json | awk '{print "100644 blob " $2 "\tsteam.json"}' | git mktree)
+          if git fetch origin steam-data --depth=1; then
+            commit=$(git commit-tree "$tree" -p FETCH_HEAD -m 'Update public Steam progress')
+          else
+            commit=$(git commit-tree "$tree" -m 'Start public Steam progress history')
+          fi
+          git push origin "$commit:refs/heads/steam-data"
