@@ -1,8 +1,0 @@
-
-#atlas-gesture-hint{position:fixed;top:clamp(58px,9vh,94px);right:clamp(18px,2.6vw,48px);z-index:3;font:12px/1.45 var(--face);color:#a5b6ca;text-shadow:0 2px 6px #000;pointer-events:none;text-align:right;max-width:min(330px,55vw)}
-#atlas-gesture-hint[hidden]{display:none}
-body.exploring #atlas-nav button{color:#dce7f1}
-body.exploring #atlas-nav button:hover{color:white}
-body:not(.exploring) .signature h1{letter-spacing:-.051em}
-body:not(.exploring) .page:before{background:linear-gradient(to bottom,transparent,#080c1390 76px,#080c135c calc(100% - 85px),transparent)}
-@media(max-width:860px){#atlas-gesture-hint{display:none}}
